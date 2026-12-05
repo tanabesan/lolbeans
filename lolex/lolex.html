@@ -49,6 +49,16 @@
         .cta-button.lite:hover{background:var(--s);color:#04141a}
         .ext-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
         .cta-button.ext{padding:14px 24px;border-color:var(--p);border-style:solid}
+        .dl{position:relative;display:inline-block;margin-top:6px}
+        .dl-caret{margin-left:6px;transition:.2s}#dl-toggle[aria-expanded=true] .dl-caret{transform:rotate(180deg)}
+        .dl-menu{position:absolute;z-index:20;left:0;top:calc(100% + 10px);min-width:min(380px,86vw);border:1px solid var(--s);background:rgba(8,6,20,.96);box-shadow:var(--glow-s);padding:6px}
+        .dl-item{display:flex;align-items:center;gap:14px;padding:12px 14px;color:#fff;text-decoration:none;border:1px solid transparent;transition:.15s}
+        .dl-item:hover{background:rgba(25,244,255,.1);border-color:var(--s)}
+        .dl-item.plus{border-color:rgba(255,43,214,.45);background:rgba(255,43,214,.07)}.dl-item.plus:hover{background:rgba(255,43,214,.18);border-color:var(--p)}
+        .dl-item+.dl-item{margin-top:4px}
+        .dl-txt{display:flex;flex-direction:column;min-width:0}.dl-txt b{font-size:1em}.dl-txt small{color:var(--sub);font-size:.78em;margin-top:2px}
+        .dl-logo{width:34px;height:34px;object-fit:contain;flex:none}
+        .dl-item .bicons{font-size:18px;gap:6px;margin:0;flex:none}.dl-item .bicons .brv{width:18px;height:18px}
         .bicons{display:inline-flex;align-items:center;gap:9px;font-size:22px;margin-right:4px}
         .bicons .brv{width:22px;height:22px}
         .plus-col{background:rgba(255,43,214,.07);box-shadow:inset 1px 0 0 rgba(255,43,214,.25)}
@@ -104,7 +114,7 @@
             background-image:repeating-linear-gradient(45deg,rgba(255,43,214,.05) 0 10px,transparent 10px 20px)}
         .content-section p{color:var(--sub)}
         /* 開発者 */
-        .developer-section{margin-top:40px;padding:48px 20px;text-align:center;border:1px solid var(--line);background:var(--card);opacity:0;transform:translateY(24px);transition:.5s}
+        .developer-section{margin-top:40px;padding:20px;text-align:center;border:1px solid var(--line);background:var(--card);opacity:0;transform:translateY(24px);transition:.5s}
         .developer-section.visible{opacity:1;transform:none}
         .developer-section h2{text-align:center}.developer-section h2:before{content:""}
         .dev-icon{width:130px;height:130px;border-radius:50%;border:3px solid var(--s);box-shadow:var(--glow-s);transition:.4s}.dev-icon:hover{transform:rotate(6deg) scale(1.06)}
@@ -124,22 +134,21 @@
         <div class="hero-content">
             <h1 id="hero-title">LOL<em>.</em>ex</h1>
             <p id="hero-subtitle">ゲームの可能性を、どこまでも。</p>
-            <div class="cta-buttons-container">
-                <div class="cta-group">
-                    <img src="https://tanabesan.github.io/lolbeans/file/page/favicon.png" alt="LOL.ex Standard Logo" class="cta-logo">
-                    <div class="cta-text"><span class="button-group-title" id="cta-standard-title">標準版 (Full Features)</span>
-                    <a href="lolex/main.user.js" class="cta-button" id="cta-standard-button">今すぐダウンロード</a></div>
-                </div>
-                <div class="cta-group">
-                    <img src="https://tanabesan.github.io/lolbeans/file/page/lite.png" alt="LOL.ex Lite Logo" class="cta-logo">
-                    <div class="cta-text"><span class="button-group-title" id="cta-lite-title">軽量版 (Lite)</span>
-                    <a href="https://tanabesan.github.io/lolbeans/lolex/lite.user.js" class="cta-button lite" id="cta-lite-button">軽量版をダウンロード</a></div>
-                </div>
-                <div class="cta-group cta-ext">
-                    <img src="https://tanabesan.github.io/lolbeans/file/page/favicon.png" alt="LOL.ex Extension Logo" class="cta-logo">
-                    <div class="cta-text"><span class="button-group-title" id="cta-ext-title">LOL.ex+ (Plus・ブラウザ拡張機能)</span>
-                    <div class="ext-btns"><a href="https://chromewebstore.google.com/detail/lbnfjbdafgegofindphjkhlbmjhpmpca" class="cta-button ext" target="_blank" rel="noopener" id="cta-ext-button"><span class="bicons"><i class="fab fa-chrome" title="Chrome" style="color:#4cc0ff"></i><i class="fab fa-edge" title="Edge" style="color:#35e0a1"></i><svg class="brv" viewBox="0 0 24 24" aria-hidden="true"><title>Brave</title><path fill="#fb542b" d="M15.68 0l2.096 2.38s1.84-.512 2.709.358c.868.87 1.584 1.638 1.584 1.638l-.562 1.381.715 2.047s-2.104 7.98-2.35 8.955c-.486 1.919-.818 2.66-2.198 3.633-1.38.972-3.884 2.66-4.293 2.916-.409.256-.92.692-1.38.692-.46 0-.97-.436-1.38-.692a185.796 185.796 0 01-4.293-2.916c-1.38-.973-1.712-1.714-2.197-3.633-.247-.975-2.351-8.955-2.351-8.955l.715-2.047-.562-1.381s.716-.768 1.585-1.638c.868-.87 2.708-.358 2.708-.358L8.321 0h7.36zm-3.679 14.936c-.14 0-1.038.317-1.758.69-.72.373-1.242.637-1.409.742-.167.104-.065.301.087.409.152.107 2.194 1.69 2.393 1.866.198.175.489.464.687.464.198 0 .49-.29.688-.464.198-.175 2.24-1.759 2.392-1.866.152-.108.254-.305.087-.41-.167-.104-.689-.368-1.41-.741-.72-.373-1.617-.69-1.757-.69zm0-11.278s-.409.001-1.022.206-1.278.46-1.584.46c-.307 0-2.581-.434-2.581-.434S4.119 7.152 4.119 7.849c0 .697.339.881.68 1.243l2.02 2.149c.192.203.59.511.356 1.066-.235.555-.58 1.26-.196 1.977.384.716 1.042 1.194 1.464 1.115.421-.08 1.412-.598 1.776-.834.364-.237 1.518-1.19 1.518-1.554 0-.365-1.193-1.02-1.413-1.168-.22-.15-1.226-.725-1.247-.95-.02-.227-.012-.293.284-.851.297-.559.831-1.304.742-1.8-.089-.495-.95-.753-1.565-.986-.615-.232-1.799-.671-1.947-.74-.148-.068-.11-.133.339-.175.448-.043 1.719-.212 2.292-.052.573.16 1.552.403 1.632.532.079.13.149.134.067.579-.081.445-.5 2.581-.541 2.96-.04.38-.12.63.288.724.409.094 1.097.256 1.333.256s.924-.162 1.333-.256c.408-.093.329-.344.288-.723-.04-.38-.46-2.516-.541-2.961-.082-.445-.012-.45.067-.579.08-.129 1.059-.372 1.632-.532.573-.16 1.845.009 2.292.052.449.042.487.107.339.175-.148.069-1.332.508-1.947.74-.615.233-1.476.49-1.565.986-.09.496.445 1.241.742 1.8.297.558.304.624.284.85-.02.226-1.026.802-1.247.95-.22.15-1.413.804-1.413 1.169 0 .364 1.154 1.317 1.518 1.554.364.236 1.355.755 1.776.834.422.079 1.08-.4 1.464-1.115.384-.716.039-1.422-.195-1.977-.235-.555.163-.863.355-1.066l2.02-2.149c.341-.362.68-.546.68-1.243 0-.697-2.695-3.96-2.695-3.96s-2.274.436-2.58.436c-.307 0-.972-.256-1.585-.461-.613-.205-1.022-.206-1.022-.206z"/></svg></span><span id="cta-ext-label">ダウンロード</span></a></div>
-                    <span class="ext-note" id="cta-ext-note">標準版の全機能に加え、拡張機能だけの機能つき。Tampermonkey不要で、Chrome ウェブストアから追加します(Edge・Braveも同じページから)</span></div>
+            <div class="dl">
+                <button type="button" class="cta-button" id="dl-toggle" aria-expanded="false" aria-controls="dl-menu"><span id="dl-label">ダウンロード</span><i class="fas fa-chevron-down dl-caret"></i></button>
+                <div class="dl-menu" id="dl-menu" hidden>
+                    <a class="dl-item plus" href="https://chromewebstore.google.com/detail/lbnfjbdafgegofindphjkhlbmjhpmpca" target="_blank" rel="noopener">
+                        <span class="bicons"><i class="fab fa-chrome" style="color:#4cc0ff"></i><i class="fab fa-edge" style="color:#35e0a1"></i><svg class="brv" viewBox="0 0 24 24" aria-hidden="true"><title>Brave</title><path fill="#fb542b" d="M15.68 0l2.096 2.38s1.84-.512 2.709.358c.868.87 1.584 1.638 1.584 1.638l-.562 1.381.715 2.047s-2.104 7.98-2.35 8.955c-.486 1.919-.818 2.66-2.198 3.633-1.38.972-3.884 2.66-4.293 2.916-.409.256-.92.692-1.38.692-.46 0-.97-.436-1.38-.692a185.796 185.796 0 01-4.293-2.916c-1.38-.973-1.712-1.714-2.197-3.633-.247-.975-2.351-8.955-2.351-8.955l.715-2.047-.562-1.381s.716-.768 1.585-1.638c.868-.87 2.708-.358 2.708-.358L8.321 0h7.36zm-3.679 14.936c-.14 0-1.038.317-1.758.69-.72.373-1.242.637-1.409.742-.167.104-.065.301.087.409.152.107 2.194 1.69 2.393 1.866.198.175.489.464.687.464.198 0 .49-.29.688-.464.198-.175 2.24-1.759 2.392-1.866.152-.108.254-.305.087-.41-.167-.104-.689-.368-1.41-.741-.72-.373-1.617-.69-1.757-.69zm0-11.278s-.409.001-1.022.206-1.278.46-1.584.46c-.307 0-2.581-.434-2.581-.434S4.119 7.152 4.119 7.849c0 .697.339.881.68 1.243l2.02 2.149c.192.203.59.511.356 1.066-.235.555-.58 1.26-.196 1.977.384.716 1.042 1.194 1.464 1.115.421-.08 1.412-.598 1.776-.834.364-.237 1.518-1.19 1.518-1.554 0-.365-1.193-1.02-1.413-1.168-.22-.15-1.226-.725-1.247-.95-.02-.227-.012-.293.284-.851.297-.559.831-1.304.742-1.8-.089-.495-.95-.753-1.565-.986-.615-.232-1.799-.671-1.947-.74-.148-.068-.11-.133.339-.175.448-.043 1.719-.212 2.292-.052.573.16 1.552.403 1.632.532.079.13.149.134.067.579-.081.445-.5 2.581-.541 2.96-.04.38-.12.63.288.724.409.094 1.097.256 1.333.256s.924-.162 1.333-.256c.408-.093.329-.344.288-.723-.04-.38-.46-2.516-.541-2.961-.082-.445-.012-.45.067-.579.08-.129 1.059-.372 1.632-.532.573-.16 1.845.009 2.292.052.449.042.487.107.339.175-.148.069-1.332.508-1.947.74-.615.233-1.476.49-1.565.986-.09.496.445 1.241.742 1.8.297.558.304.624.284.85-.02.226-1.026.802-1.247.95-.22.15-1.413.804-1.413 1.169 0 .364 1.154 1.317 1.518 1.554.364.236 1.355.755 1.776.834.422.079 1.08-.4 1.464-1.115.384-.716.039-1.422-.195-1.977-.235-.555.163-.863.355-1.066l2.02-2.149c.341-.362.68-.546.68-1.243 0-.697-2.695-3.96-2.695-3.96s-2.274.436-2.58.436c-.307 0-.972-.256-1.585-.461-.613-.205-1.022-.206-1.022-.206z"/></svg></span>
+                        <span class="dl-txt"><b id="dl-plus-name">LOL.ex+ (Plus)</b><small id="dl-plus-desc">ブラウザ拡張機能・Chrome / Edge / Brave</small></span>
+                    </a>
+                    <a class="dl-item" href="lolex/main.user.js">
+                        <img src="https://tanabesan.github.io/lolbeans/file/page/favicon.png" alt="" class="dl-logo">
+                        <span class="dl-txt"><b id="dl-std-name">標準版</b><small id="dl-std-desc">全機能・Tampermonkey が必要</small></span>
+                    </a>
+                    <a class="dl-item lite" href="https://tanabesan.github.io/lolbeans/lolex/lite.user.js">
+                        <img src="https://tanabesan.github.io/lolbeans/file/page/lite.png" alt="" class="dl-logo">
+                        <span class="dl-txt"><b id="dl-lite-name">軽量版 (Lite)</b><small id="dl-lite-desc">動作が軽い・Tampermonkey が必要</small></span>
+                    </a>
                 </div>
             </div>
         </div>
@@ -159,67 +168,56 @@
             <h2 id="features-title">強化された主な機能</h2>
             <div class="features-grid">
                 <article class="feature-card">
-                    <span class="idx">01</span>
                     <i class="fas fa-rocket"></i>
                     <h3 id="feature1-title">オートエアスイッチ</h3>
                     <p id="feature1-desc">事前に設定された情報からエアムーブ設定を自動で切り替え。シームレスな操作体験を実現します。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">02</span>
                     <i class="fas fa-crosshairs"></i>
                     <h3 id="feature2-title">ラウンドスコープ</h3>
                     <p id="feature2-desc">次のラウンドを予測し余裕を持って準備。戦略的な優位性を確保します。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">03</span>
                     <i class="fas fa-chart-line"></i>
                     <h3 id="feature3-title">Youtubeプレイヤー</h3>
                     <p id="feature3-desc">リアルタイムでYouTube動画を再生し、ゲームプレイを妨げることなくエンターテインメントを楽しめます。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">04</span>
                     <i class="fas fa-palette"></i>
                     <h3 id="feature4-title">バックグラウンドデザイナー</h3>
                     <p id="feature4-desc">ロビーの背景をカスタマイズし、個性的なゲーム環境を作り出します。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">05</span>
                     <i class="fas fa-keyboard"></i>
                     <h3 id="feature5-title">キー/マウス入力表示</h3>
                     <p id="feature5-desc">実際のキーボード配列に近いレイアウトで、押しているキーやマウスボタンをリアルタイム表示します。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">06</span>
                     <i class="fas fa-stopwatch"></i>
                     <h3 id="feature6-title">ベストタイム計算</h3>
                     <p id="feature6-desc">全コースのベストタイムを自動集計し、サムネイル付きの結果をPNG画像として保存できます。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">07</span>
                     <i class="fas fa-user"></i>
                     <h3 id="feature7-title">一人称視点</h3>
                     <p id="feature7-desc">顔の高さの視点に切り替え、両手が見える没入感のある画面に(Alt+V)。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">08</span>
                     <i class="fas fa-wand-magic-sparkles"></i>
                     <h3 id="feature8-title">画面エフェクト</h3>
                     <p id="feature8-desc">反転・回転・白黒・ネオン・ピクセル化など、自分の画面だけに掛かる遊び心のあるエフェクトを用意。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">09</span>
                     <i class="fas fa-expand"></i>
                     <h3 id="feature9-title">キャラクター拡大縮小</h3>
                     <p id="feature9-desc">頭・手・足の大きさを自由に変更。自分だけでなく全員にも適用できます。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">10</span>
                     <i class="fas fa-video"></i>
                     <h3 id="feature10-title">インスタントリプレイ</h3>
                     <p id="feature10-desc">常に直近の映像を録画しておき、Alt+Sで「さっきの映像」を保存。スピードランのUIも一緒に録画できます。</p>
                 </article>
                 <article class="feature-card">
-                    <span class="idx">11</span>
                     <i class="fas fa-language"></i>
                     <h3 id="feature11-title">チャット自動翻訳</h3>
                     <p id="feature11-desc">他の言語の発言を、選んだ言語に翻訳して発言の下に表示。言語の壁なく交流できます。</p>
@@ -272,20 +270,23 @@
             <p id="plus-install-note" style="margin-top:16px;color:var(--p)">標準版(ユーザースクリプト)と拡張機能版を同時に有効にすると機能が重なるので、どちらか一方だけにしてください。更新はブラウザが自動で行います。</p>
         </section>
 
-        <section class="content-section">
-            <h2 id="demo-title">体験版デモ</h2>
-            <p id="demo-desc">LOL.exがもたらす革新的な体験を、以下のデモ動画でご覧ください。</p>
-            <div id="demo-placeholder">現在デモ動画は準備中です。</div>
-        </section>
 
         <section id="developer-info" class="developer-section">
-            <h2 id="developer-title">開発者情報</h2>
-            <img src="https://avatars.githubusercontent.com/u/152053837?v=4" alt="Developer Icon" class="dev-icon">
+            <img src="https://avatars.githubusercontent.com/u/152053837?v=4" alt="Developer Icon" class="dev-icon" style="width:56px;height:56px;border-radius:50%;margin:0 auto 8px">
             <p id="dev-name-ja" class="dev-name-ja">ユウキ</p>
             <p id="dev-name-en" class="dev-name-en">Yuki</p>
         </section>
     </main>
 
+    <script>
+        (function () {
+            const t = document.getElementById('dl-toggle'), m = document.getElementById('dl-menu');
+            const set = (o) => { m.hidden = !o; t.setAttribute('aria-expanded', String(o)); };
+            t.addEventListener('click', (e) => { e.stopPropagation(); set(m.hidden); });
+            document.addEventListener('click', (e) => { if (!m.contains(e.target)) set(false); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+        })();
+    </script>
     <script>
         // 言語データの定義
         const translations = {
@@ -305,8 +306,10 @@
                 ctaLiteButton: "軽量版をダウンロード",
                 ctaExtTitle: "LOL.ex+ (Plus・ブラウザ拡張機能)",
                 ctaExtLabel: "ダウンロード",
+                dlLabel: "ダウンロード", dlPlusName: "LOL.ex+ (Plus)", dlPlusDesc: "ブラウザ拡張機能・Chrome / Edge / Brave", dlStdName: "標準版", dlStdDesc: "全機能・Tampermonkey が必要", dlLiteName: "軽量版 (Lite)", dlLiteDesc: "動作が軽い・Tampermonkey が必要",
                 ctaExtNote: "標準版の全機能に加え、拡張機能だけの機能つき。Tampermonkey不要で、Chrome ウェブストアから追加します(Edge・Braveも同じページから)",
                 plusVersionName: "Plus (拡張機能)",
+                commonNote: "上記以外の機能(YouTubeプレイヤー・背景デザイナー・キー/マウス入力表示・ベストタイム計算・リプレイ・チャット翻訳)は全バージョン共通です。",
                 plusNote: "LOL.ex+ (Plus) は拡張機能版です。標準版の機能すべてに加えて、どのタブからでも操作できるBGMプレイヤー、音声つきリプレイ、WR更新通知などが使えます。Tampermonkey は不要です。",
                 tablePlus1: "どのタブからでもBGM操作(ショートカット)", tablePlus2: "ゲームを開かずにBGM再生・ライブラリ", tablePlus3: "タブ音声を入れたリプレイ録画", tablePlus4: "サムネ付きWR更新通知", tablePlus5: "ツールバーのポップアップ操作",
                 // 機能セクションの翻訳
@@ -362,9 +365,6 @@
                 tableFeatureSpeed: "処理速度 / 軽量性",
                 liteNote: "軽量版 (Lite) は、オートエアスイッチ機能とラウンドスコープ機能を除外することで、最高の動作速度と軽快な操作感を実現しています(一人称視点・画面エフェクト・キャラ拡大縮小も含みません)。",
                 // デモセクションの翻訳
-                demoTitle: "体験版デモ",
-                demoDesc: "LOL.exがもたらす革新的な体験を、以下のデモ動画でご覧ください。",
-                demoPlaceholder: "現在デモ動画は準備中です。",
                 // 開発者情報 (新規追加)
                 developerTitle: "開発者情報",
                 devNameJa: "ユウキ",
@@ -386,8 +386,10 @@
                 ctaLiteButton: "Download Lite",
                 ctaExtTitle: "LOL.ex+ (Plus · browser extension)",
                 ctaExtLabel: "Download",
+                dlLabel: "Download", dlPlusName: "LOL.ex+ (Plus)", dlPlusDesc: "Browser extension · Chrome / Edge / Brave", dlStdName: "Standard", dlStdDesc: "All features · needs Tampermonkey", dlLiteName: "Lite", dlLiteDesc: "Lightest · needs Tampermonkey",
                 ctaExtNote: "Everything in Standard plus extension-only features. No Tampermonkey needed; add it from the Chrome Web Store (Edge and Brave use the same page).",
                 plusVersionName: "Plus (extension)",
+                commonNote: "Everything not listed above (YouTube player, background designer, key/mouse display, best time calculation, replay, chat translation) is shared by all versions.",
                 plusNote: "LOL.ex+ (Plus) is the browser-extension edition. It has everything in Standard, plus a BGM player you can control from any tab, replays with audio, WR alerts and more. No Tampermonkey required.",
                 tablePlus1: "Control BGM from any tab (shortcuts)", tablePlus2: "BGM without opening the game, with library", tablePlus3: "Replay recording with tab audio", tablePlus4: "WR alerts with thumbnails", tablePlus5: "Toolbar popup controls",
                 // 機能セクションの翻訳
@@ -443,9 +445,6 @@
                 tableFeatureSpeed: "Processing Speed / Lightweight",
                 liteNote: "The Lite Version achieves the best operating speed and a smooth feel by excluding the Auto Air Switch and Round Scope features (and first-person view, screen effects and character scaling).",
                 // デモセクションの翻訳
-                demoTitle: "Demo Video",
-                demoDesc: "Watch the demo video below to see the innovative experience LOL.ex offers.",
-                demoPlaceholder: "Demo video is currently being prepared.",
                 // 開発者情報 (新規追加)
                 developerTitle: "Developer Information",
                 devNameJa: "Yuki",
@@ -468,14 +467,8 @@
             document.getElementById('hero-title').textContent = langData.heroTitle;
             document.getElementById('hero-subtitle').textContent = langData.heroSubtitle;
 
-            // CTAボタン
-            document.getElementById('cta-standard-title').textContent = langData.ctaStandardTitle;
-            document.getElementById('cta-standard-button').textContent = langData.ctaStandardButton;
-            document.getElementById('cta-lite-title').textContent = langData.ctaLiteTitle;
-            document.getElementById('cta-lite-button').textContent = langData.ctaLiteButton;
-            document.getElementById('cta-ext-title').textContent = langData.ctaExtTitle;
-            document.getElementById('cta-ext-note').textContent = langData.ctaExtNote;
-            document.getElementById('cta-ext-label').textContent = langData.ctaExtLabel;
+            // ダウンロードメニュー
+            [['dl-label','dlLabel'],['dl-plus-name','dlPlusName'],['dl-plus-desc','dlPlusDesc'],['dl-std-name','dlStdName'],['dl-std-desc','dlStdDesc'],['dl-lite-name','dlLiteName'],['dl-lite-desc','dlLiteDesc']].forEach(([id, k]) => { const e = document.getElementById(id); if (e && langData[k]) e.textContent = langData[k]; });
 
 
             document.getElementById('features-title').textContent = langData.featuresTitle;
@@ -512,26 +505,22 @@
             for (let i = 1; i <= 5; i++) document.getElementById('table-plus' + i).textContent = langData['tablePlus' + i];
             document.getElementById('table-feature1').textContent = langData.tableFeature1;
             document.getElementById('table-feature2').textContent = langData.tableFeature2;
-            document.getElementById('table-feature3').textContent = langData.tableFeature3;
-            document.getElementById('table-feature4').textContent = langData.tableFeature4;
-            document.getElementById('table-feature5').textContent = langData.tableFeature5;
-            document.getElementById('table-feature6').textContent = langData.tableFeature6;
             document.getElementById('table-feature7').textContent = langData.tableFeature7;
             document.getElementById('table-feature8').textContent = langData.tableFeature8;
             document.getElementById('table-feature9').textContent = langData.tableFeature9;
-            document.getElementById('table-feature10').textContent = langData.tableFeature10;
             document.getElementById('table-feature11').textContent = langData.tableFeature11;
+            document.getElementById('table-feature10').textContent = langData.tableFeature10;
+            document.getElementById('table-feature6').textContent = langData.tableFeature6;
+            document.getElementById('table-feature5').textContent = langData.tableFeature5;
+            document.getElementById('table-feature4').textContent = langData.tableFeature4;
+            document.getElementById('table-feature3').textContent = langData.tableFeature3;
             document.getElementById('table-feature-speed').textContent = langData.tableFeatureSpeed;
             document.getElementById('lite-note').innerHTML = langData.liteNote; // innerHTMLを使用
 
-            document.getElementById('demo-title').textContent = langData.demoTitle;
-            document.getElementById('demo-desc').textContent = langData.demoDesc;
-            document.getElementById('demo-placeholder').textContent = langData.demoPlaceholder;
             
             document.querySelectorAll('[data-i18n]').forEach(el => { const v = langData[el.dataset.i18n]; if (v) el.textContent = v; });
 
             // 開発者情報 (新規追加)
-            document.getElementById('developer-title').textContent = langData.developerTitle;
             document.getElementById('dev-name-ja').textContent = langData.devNameJa;
             document.getElementById('dev-name-en').textContent = langData.devNameEn;
 

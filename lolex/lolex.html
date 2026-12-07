@@ -123,11 +123,85 @@
         .social-icons a{font-size:1.5em;margin:0 14px;color:var(--tx);transition:.2s}.social-icons a:hover{color:var(--s);text-shadow:var(--glow-s)}
         @keyframes flicker{0%,18%,22%,25%,53%,57%,100%{text-shadow:var(--glow-s);opacity:1}20%,24%,55%{text-shadow:none;opacity:.85}}
         @media(max-width:860px){.hero-grid{grid-template-columns:1fr}.panel{transform:none;animation:none}.feature-card.wide{grid-column:auto}.hero-section{padding-top:70px}}
+
+        /* ===== INTRO: 1.00 ===== */
+        .intro{height:340vh;position:relative;--k:0}
+        .intro .stick{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+        .ver-kick{font:400 .8em 'Press Start 2P',monospace;color:var(--y);letter-spacing:6px;text-shadow:0 0 10px var(--y);opacity:calc(1 - var(--k)*3);animation:fadein 1s .9s both}
+        .big{display:flex;font-weight:800;line-height:1;font-size:clamp(7em,26vw,22em);letter-spacing:-.04em;color:#fff;margin:.08em 0 .02em;
+            transform:scale(calc(1 + var(--k)*var(--k)*9));opacity:clamp(0,calc(1.6 - var(--k)*1.7),1);will-change:transform,opacity;
+            text-shadow:0 0 6px #fff,0 0 22px var(--s),0 0 60px var(--s),0 0 120px rgba(25,244,255,.6);filter:hue-rotate(calc(var(--k)*-60deg))}
+        .big span{display:inline-block;opacity:0;animation:neon-on 1.8s steps(1,end) forwards}
+        .big span:nth-child(1){animation-delay:.2s}.big span:nth-child(2){animation-delay:.5s;color:var(--p);text-shadow:0 0 6px #fff,0 0 22px var(--p),0 0 60px var(--p),0 0 120px rgba(255,43,214,.7)}
+        .big span:nth-child(3){animation-delay:.8s}.big span:nth-child(4){animation-delay:1.1s}
+        @keyframes neon-on{0%{opacity:0}8%{opacity:1}12%{opacity:.1}18%{opacity:.9}24%{opacity:.2}34%{opacity:1}40%{opacity:.4}52%,100%{opacity:1}}
+        @keyframes fadein{from{opacity:0}to{opacity:1}}
+        .ver-name{font-size:clamp(1.4em,3.4vw,2.4em);font-weight:800;color:#fff;text-shadow:var(--glow-s);opacity:calc(1 - var(--k)*3);animation:fadein 1s 1.6s both}
+        .ver-name em{font-style:normal;color:var(--p);text-shadow:var(--glow-p)}
+        .cue{position:absolute;bottom:5vh;font:400 .7em 'Press Start 2P',monospace;color:var(--sub);letter-spacing:4px;opacity:calc(1 - var(--k)*6);animation:cue 1.8s ease-in-out infinite 2s}
+        .cue:after{content:"";display:block;width:1px;height:34px;margin:12px auto 0;background:linear-gradient(var(--s),transparent)}
+        @keyframes cue{50%{transform:translateY(8px)}}
+        /* ===== STORY(スクロール連動シーン) ===== */
+        .scene{height:260vh;position:relative;--k:0}
+        .scene .stick{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1.05fr .95fr;gap:5vw;align-items:center;max-width:1180px;margin:0 auto;padding:0 22px}
+        .kick{font:400 .7em 'Press Start 2P',monospace;color:var(--s);letter-spacing:3px;text-shadow:0 0 8px var(--s);margin-bottom:22px;opacity:clamp(0,calc(var(--k)*10 + .2),1)}
+        .copy h2{margin:0 0 22px;font-size:clamp(2.1em,5.4vw,4.4em);line-height:1.12;font-weight:800;color:#fff}.copy h2:before{content:none}
+        .copy h2 .ln{display:block;--a:clamp(0, calc(var(--k)*5 - var(--i)*.8 + .5), 1);opacity:var(--a);transform:translateY(calc((1 - var(--a))*34px));filter:blur(calc((1 - var(--a))*8px))}
+        .copy h2 .ln:last-child{color:var(--p);text-shadow:var(--glow-p)}
+        .copy .lead{margin:0;color:#cfc8ee;font-size:1.05em;max-width:30em;opacity:clamp(0,calc(var(--k)*5 - 1.4),1);transform:translateY(calc((1 - clamp(0,calc(var(--k)*5 - 1.4),1))*20px))}
+        .vis{opacity:clamp(0,calc(var(--k)*6 + .1),1);transform:translateY(calc((1 - clamp(0,calc(var(--k)*6 + .1),1))*50px)) scale(calc(.9 + clamp(0,var(--k)*3,1)*.1))}
+        .mock{border:1px solid var(--s);background:rgba(10,7,24,.88);box-shadow:var(--glow-s),inset 0 0 30px rgba(25,244,255,.07);padding:16px;display:flex;flex-direction:column;gap:12px;transform:perspective(900px) rotateY(calc(-10deg + var(--k)*14deg)) rotateX(3deg)}
+        .mhead{display:flex;justify-content:space-between;font:400 .62em 'Press Start 2P',monospace;color:var(--s);border-bottom:1px solid rgba(25,244,255,.3);padding-bottom:10px}.mhead .rec{color:var(--p);animation:blink 1.2s infinite}
+        @keyframes blink{50%{opacity:.25}}
+        .mrow{display:flex;align-items:center;gap:12px;font-size:.9em;color:var(--tx)}.mrow>span:first-child{flex:none;min-width:5.5em}
+        .num{min-width:3.6em;text-align:right;color:var(--s);font-weight:700;text-shadow:0 0 8px var(--s)}
+        .slider{flex:1;height:5px;background:rgba(255,255,255,.12);position:relative}.slider b{position:absolute;left:0;top:0;bottom:0;width:calc(var(--k)*160%);max-width:100%;background:var(--p);box-shadow:var(--glow-p)}
+        .slider b:after{content:"";position:absolute;right:-6px;top:-5px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:var(--glow-p)}
+        .msw{position:relative;width:46px;height:24px;border-radius:12px;background:#33334a;margin-left:auto;transition:.3s}.msw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.3s}
+        .scene{--on:clamp(0,calc((var(--k) - .12)*40),1)}
+        .tog{background:color-mix(in srgb,#33334a calc((1 - var(--on))*100%),var(--s))}.tog i{transform:translateX(calc(var(--on)*22px))}
+        .fpv{position:relative;height:190px;overflow:hidden;background:linear-gradient(#150a3a,#3d0f5c 52%,#06040d 52%);border:1px solid rgba(255,255,255,.1)}
+        .fpv .hz{position:absolute;left:0;right:0;top:52%;height:2px;background:var(--p);box-shadow:var(--glow-p)}
+        .fpv .grid3d{position:absolute;left:-40%;right:-40%;bottom:0;height:48%;background-image:linear-gradient(var(--s) 1px,transparent 1px),linear-gradient(90deg,var(--s) 1px,transparent 1px);background-size:34px 34px;opacity:.5;transform:perspective(160px) rotateX(58deg);transform-origin:bottom;animation:floor 2.4s linear infinite}
+        .fpv:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 calc(70px - var(--k)*60px) rgba(0,0,0,.9)}
+        .hand{position:absolute;bottom:-22px;width:46px;height:70px;border-radius:22px 22px 0 0;background:linear-gradient(#ffd6a8,#e9a56b);transform:translateY(calc(70px - var(--on)*70px));transition:.1s}.hand.l{left:26%;transform-origin:bottom;rotate:-12deg}.hand.r{right:26%;rotate:12deg}
+        .fxbox{position:relative;height:200px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+        .fxscene{position:absolute;inset:0;background:linear-gradient(120deg,#ff2bd6,#19f4ff 45%,#ffe14d 80%);filter:hue-rotate(calc(var(--k)*320deg)) saturate(calc(1 + var(--k)*.8)) contrast(1.05)}
+        .bean{position:absolute;left:50%;bottom:16px;width:60px;margin-left:-30px;display:flex;flex-direction:column;align-items:center;transform-origin:bottom}
+        .bh{width:calc(34px*(1 + var(--k)*2));height:calc(34px*(1 + var(--k)*2));border-radius:50%;background:#fff;border:3px solid #10051a}.bb{width:36px;height:46px;border-radius:16px;background:#fff;border:3px solid #10051a;margin-top:-4px}
+        .bf{position:absolute;bottom:-4px;width:14px;height:10px;background:#10051a;border-radius:4px}.bf.l{left:6px}.bf.r{right:6px}
+        .chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{padding:5px 11px;border:1px solid var(--p);color:var(--p);font:400 .56em 'Press Start 2P',monospace;box-shadow:0 0 8px rgba(255,43,214,.4);background:rgba(255,43,214,.06)}
+        .tl{position:relative;height:56px;border:1px solid rgba(255,255,255,.15);background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 2px,transparent 2px 22px)}
+        .tlfill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--k)*100%);background:linear-gradient(90deg,rgba(255,43,214,.15),rgba(255,43,214,.55))}
+        .tlpin{position:absolute;top:-6px;bottom:-6px;left:calc(var(--k)*100%);width:3px;background:#fff;box-shadow:var(--glow-s)}
+        .fmt{padding:3px 10px;border:1px solid var(--s);color:var(--s);font-weight:700}.fmt.alt{border-color:var(--p);color:var(--p)}
+        .key{margin-left:auto;padding:6px 12px;border:1px solid #fff;border-bottom-width:4px;font-weight:700;transform:translateY(calc(clamp(0,(var(--k) - .6)*20,1)*3px));background:rgba(255,255,255,.06)}
+        .toast{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #6dffb0;color:#6dffb0;background:rgba(109,255,176,.08);opacity:clamp(0,calc((var(--k) - .66)*14),1);transform:translateY(calc((1 - clamp(0,calc((var(--k) - .66)*14),1))*16px))}
+        .art{position:relative;height:170px;display:grid;place-items:center;font-size:3.4em;color:#fff;background:linear-gradient(135deg,rgba(255,43,214,.6),rgba(25,244,255,.45));text-shadow:0 0 18px #fff}
+        .eq{position:absolute;left:12px;bottom:10px;display:flex;gap:4px;align-items:flex-end;height:36px}.eq b{width:6px;background:#fff;animation:eq 1s ease-in-out infinite}.eq b:nth-child(2){animation-delay:.15s}.eq b:nth-child(3){animation-delay:.3s}.eq b:nth-child(4){animation-delay:.45s}.eq b:nth-child(5){animation-delay:.6s}.eq b:nth-child(6){animation-delay:.75s}
+        @keyframes eq{0%,100%{height:6px}50%{height:34px}}
+        .ttl2{font-weight:700;color:#fff}.pb{height:5px;background:rgba(255,255,255,.14)}.pbfill{height:100%;width:calc(var(--k)*100%);background:var(--s);box-shadow:var(--glow-s)}
+        .wr{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);--a:clamp(0,calc(var(--k)*6 - var(--i)*.9 - .2),1);opacity:var(--a);transform:translateX(calc((1 - var(--a))*40px))}
+        .wr .th{width:54px;height:30px;background:linear-gradient(120deg,var(--p),var(--s));opacity:.8}.wr .nm{flex:1}.wr .tm{color:var(--y);font-weight:700;text-shadow:0 0 8px var(--y)}
+        .wr.new{border-color:var(--p);box-shadow:var(--glow-p)}.wr em{font:400 .5em 'Press Start 2P',monospace;color:#10051a;background:var(--y);padding:4px 6px;font-style:normal}
+        .cloud{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cloud span{display:flex;flex-direction:column;gap:8px;padding:18px 14px;border:1px solid var(--line);background:rgba(255,43,214,.05);--a:clamp(0,calc(var(--k)*6 - var(--i)*.55),1);opacity:var(--a);transform:scale(calc(.8 + var(--a)*.2))}
+        .cloud i{font-size:1.6em;color:var(--s);text-shadow:var(--glow-s)}.cloud b{font-size:.85em;color:#fff}
+        @media(max-width:860px){.scene{height:240vh}.scene .stick{grid-template-columns:1fr;gap:3vh;align-content:center}.copy h2{font-size:2.3em}.copy .lead{font-size:.95em}.mock{transform:none}.fpv{height:130px}.fxbox{height:130px}.art{height:100px}}
+        @media(prefers-reduced-motion:reduce){.intro{height:auto}.intro .stick{position:relative;height:90vh}.big{transform:none!important;opacity:1!important}.big span{opacity:1;animation:none}.scene{height:auto;--k:1}.scene .stick{position:relative;height:auto;padding:12vh 22px}.cue{display:none}}
         @media(prefers-reduced-motion:reduce){*{animation:none!important}}
     </style>
 </head>
 <body data-nav-current="lolex">
 <div class="floor"></div>
+
+    <section class="intro" id="intro">
+      <div class="stick">
+        <div class="ver-kick" data-i18n="introKick">VERSION</div>
+        <div class="big" id="bigver" aria-label="1.00"><span>1</span><span class="dot">.</span><span>0</span><span>0</span></div>
+        <div class="ver-name">LOL<em>.</em>ex</div>
+        <div class="cue" data-i18n="introCue">SCROLL</div>
+      </div>
+    </section>
 
     <header class="hero-section">
       <div class="wrap hero-grid">
@@ -163,67 +237,105 @@
       </div>
     </header>
 
+    <div class="story">
+    <section class="scene" id="scene1">
+      <div class="stick">
+        <div class="copy">
+          <div class="kick">01 / VIEW</div>
+          <h2><span class="ln" style="--i:0"><span data-i18n="s1l1">見る世界を、</span></span><span class="ln" style="--i:1"><span data-i18n="s1l2">変える。</span></span></h2>
+          <p class="lead" data-i18n="s1p">顔の高さの一人称視点と、FOVの自由化。ゲームの景色が別物になります。(Alt+V)</p>
+        </div>
+        <div class="vis"><div class="mock">
+  <div class="mhead"><span>FIRST PERSON</span><span class="rec">● LIVE</span></div>
+  <div class="fpv"><div class="hz"></div><div class="grid3d"></div><div class="hand l"></div><div class="hand r"></div></div>
+  <div class="mrow"><span data-i18n="mFpv">一人称視点</span><span class="msw tog"><i></i></span></div>
+  <div class="mrow"><span>FOV</span><span class="slider"><b></b></span><span class="num" data-count="60,120,°">60°</span></div>
+</div></div>
+      </div>
+    </section>
+    <section class="scene" id="scene2">
+      <div class="stick">
+        <div class="copy">
+          <div class="kick">02 / SCREEN</div>
+          <h2><span class="ln" style="--i:0"><span data-i18n="s2l1">画面も、</span></span><span class="ln" style="--i:1"><span data-i18n="s2l2">キャラも、</span></span><span class="ln" style="--i:2"><span data-i18n="s2l3">思いのまま。</span></span></h2>
+          <p class="lead" data-i18n="s2p">反転・白黒・ネオン・ピクセル化。頭も手も足も、大きさを自由に。</p>
+        </div>
+        <div class="vis"><div class="mock">
+  <div class="mhead"><span>SCREEN FX</span><span class="rec">● FX</span></div>
+  <div class="fxbox"><div class="fxscene"></div><div class="bean"><div class="bh"></div><div class="bb"></div><div class="bf l"></div><div class="bf r"></div></div></div>
+  <div class="chips"><span>FLIP</span><span>GRAY</span><span>NEON</span><span>PIXEL</span></div>
+  <div class="mrow"><span data-i18n="mHead">頭</span><span class="slider"><b></b></span><span class="num" data-count="1,3,x">1x</span></div>
+</div></div>
+      </div>
+    </section>
+    <section class="scene" id="scene3">
+      <div class="stick">
+        <div class="copy">
+          <div class="kick">03 / REPLAY</div>
+          <h2><span class="ln" style="--i:0"><span data-i18n="s3l1">さっきの瞬間を、</span></span><span class="ln" style="--i:1"><span data-i18n="s3l2">逃さない。</span></span></h2>
+          <p class="lead" data-i18n="s3p">常に直近の映像を録画して、Alt+Sで保存。MP4で、音声つき(Plus)も。</p>
+        </div>
+        <div class="vis"><div class="mock">
+  <div class="mhead"><span>INSTANT REPLAY</span><span class="rec">● REC</span></div>
+  <div class="tl"><div class="tlfill"></div><div class="tlpin"></div></div>
+  <div class="mrow"><span class="fmt">MP4</span><span class="fmt alt">+ AUDIO</span><span class="key">Alt + S</span></div>
+  <div class="toast"><i class="fas fa-check"></i> <span data-i18n="mSaved">リプレイを保存しました</span></div>
+</div></div>
+      </div>
+    </section>
+    <section class="scene" id="scene4">
+      <div class="stick">
+        <div class="copy">
+          <div class="kick">04 / BGM</div>
+          <h2><span class="ln" style="--i:0"><span data-i18n="s4l1">曲は、</span></span><span class="ln" style="--i:1"><span data-i18n="s4l2">どのタブでも。</span></span></h2>
+          <p class="lead" data-i18n="s4p">YouTube の曲を再生。履歴・お気に入り・セット。Plus ならゲームを開かなくても鳴らせます。</p>
+        </div>
+        <div class="vis"><div class="mock">
+  <div class="mhead"><span>BGM PLAYER</span><span class="rec">● ANY TAB</span></div>
+  <div class="art"><i class="fas fa-music"></i><div class="eq"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+  <div class="ttl2" data-i18n="mTrack">お気に入りの1曲</div>
+  <div class="pb"><div class="pbfill"></div></div>
+  <div class="chips"><span data-i18n="mHist">履歴</span><span>★</span><span data-i18n="mSets">セット</span></div>
+</div></div>
+      </div>
+    </section>
+    <section class="scene" id="scene5">
+      <div class="stick">
+        <div class="copy">
+          <div class="kick">05 / RECORDS</div>
+          <h2><span class="ln" style="--i:0"><span data-i18n="s5l1">世界記録を、</span></span><span class="ln" style="--i:1"><span data-i18n="s5l2">見逃さない。</span></span></h2>
+          <p class="lead" data-i18n="s5p">全コースのベストタイムを集計。WRの更新は通知でお知らせ(Plus)。</p>
+        </div>
+        <div class="vis"><div class="mock">
+  <div class="mhead"><span>WORLD RECORDS</span><span class="rec">● NEW</span></div>
+  <div class="wr" style="--i:0"><span class="th"></span><span class="nm">COURSE 01</span><span class="tm">12.84</span></div>
+  <div class="wr" style="--i:1"><span class="th"></span><span class="nm">COURSE 02</span><span class="tm">27.10</span></div>
+  <div class="wr" style="--i:2"><span class="th"></span><span class="nm">COURSE 03</span><span class="tm">08.66</span></div>
+  <div class="wr new" style="--i:3"><span class="th"></span><span class="nm">COURSE 04</span><span class="tm">19.02</span><em>NEW WR</em></div>
+</div></div>
+      </div>
+    </section>
+    <section class="scene" id="scene6">
+      <div class="stick">
+        <div class="copy">
+          <div class="kick">06 / AND MORE</div>
+          <h2><span class="ln" style="--i:0"><span data-i18n="s6l1">まだまだ、</span></span><span class="ln" style="--i:1"><span data-i18n="s6l2">入っています。</span></span></h2>
+          <p class="lead" data-i18n="s6p">オートエアスイッチ、ラウンドスコープ、キー入力表示、背景デザイナー、チャット翻訳。</p>
+        </div>
+        <div class="vis"><div class="mock cloud">
+  <span style="--i:0"><i class="fas fa-rocket"></i><b data-i18n="mAir">エアスイッチ</b></span>
+  <span style="--i:1"><i class="fas fa-crosshairs"></i><b data-i18n="mScope">ラウンドスコープ</b></span>
+  <span style="--i:2"><i class="fas fa-keyboard"></i><b data-i18n="mKeys">キー入力表示</b></span>
+  <span style="--i:3"><i class="fas fa-palette"></i><b data-i18n="mBg">背景デザイナー</b></span>
+  <span style="--i:4"><i class="fas fa-language"></i><b data-i18n="mChat">チャット翻訳</b></span>
+  <span style="--i:5"><i class="fas fa-stopwatch"></i><b data-i18n="mBest">ベストタイム</b></span>
+</div></div>
+      </div>
+    </section>
+    </div>
+
     <main class="wrap">
         <section id="features">
-            <h2 id="features-title">強化された主な機能</h2>
-            <div class="features-grid">
-                <article class="feature-card">
-                    <i class="fas fa-rocket"></i>
-                    <h3 id="feature1-title">オートエアスイッチ</h3>
-                    <p id="feature1-desc">事前に設定された情報からエアムーブ設定を自動で切り替え。シームレスな操作体験を実現します。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-crosshairs"></i>
-                    <h3 id="feature2-title">ラウンドスコープ</h3>
-                    <p id="feature2-desc">次のラウンドを予測し余裕を持って準備。戦略的な優位性を確保します。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-chart-line"></i>
-                    <h3 id="feature3-title">Youtubeプレイヤー</h3>
-                    <p id="feature3-desc">リアルタイムでYouTube動画を再生し、ゲームプレイを妨げることなくエンターテインメントを楽しめます。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-palette"></i>
-                    <h3 id="feature4-title">バックグラウンドデザイナー</h3>
-                    <p id="feature4-desc">ロビーの背景をカスタマイズし、個性的なゲーム環境を作り出します。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-keyboard"></i>
-                    <h3 id="feature5-title">キー/マウス入力表示</h3>
-                    <p id="feature5-desc">実際のキーボード配列に近いレイアウトで、押しているキーやマウスボタンをリアルタイム表示します。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-stopwatch"></i>
-                    <h3 id="feature6-title">ベストタイム計算</h3>
-                    <p id="feature6-desc">全コースのベストタイムを自動集計し、サムネイル付きの結果をPNG画像として保存できます。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-user"></i>
-                    <h3 id="feature7-title">一人称視点</h3>
-                    <p id="feature7-desc">顔の高さの視点に切り替え、両手が見える没入感のある画面に(Alt+V)。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-wand-magic-sparkles"></i>
-                    <h3 id="feature8-title">画面エフェクト</h3>
-                    <p id="feature8-desc">反転・回転・白黒・ネオン・ピクセル化など、自分の画面だけに掛かる遊び心のあるエフェクトを用意。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-expand"></i>
-                    <h3 id="feature9-title">キャラクター拡大縮小</h3>
-                    <p id="feature9-desc">頭・手・足の大きさを自由に変更。自分だけでなく全員にも適用できます。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-video"></i>
-                    <h3 id="feature10-title">インスタントリプレイ</h3>
-                    <p id="feature10-desc">常に直近の映像を録画しておき、Alt+Sで「さっきの映像」を保存。スピードランのUIも一緒に録画できます。</p>
-                </article>
-                <article class="feature-card">
-                    <i class="fas fa-language"></i>
-                    <h3 id="feature11-title">チャット自動翻訳</h3>
-                    <p id="feature11-desc">他の言語の発言を、選んだ言語に翻訳して発言の下に表示。言語の壁なく交流できます。</p>
-                </article>
-            </div>
-
             <div class="version-table-container">
                 <h3 id="version-compare-title">バージョン別 機能比較</h3>
                 <table class="version-table">
@@ -278,6 +390,33 @@
         </section>
     </main>
 
+
+    <script>
+        (function () {
+            const intro = document.getElementById('intro');
+            const scenes = Array.prototype.slice.call(document.querySelectorAll('.scene'));
+            const all = [intro].concat(scenes).filter(Boolean);
+            let pending = false;
+            function update() {
+                pending = false;
+                const vh = window.innerHeight;
+                all.forEach(function (sc) {
+                    const r = sc.getBoundingClientRect(), total = r.height - vh;
+                    if (r.bottom < -vh || r.top > vh * 2) return;     // 画面から遠いシーンは計算しない
+                    const p = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+                    sc.style.setProperty('--k', p.toFixed(4));
+                    sc.querySelectorAll('[data-count]').forEach(function (e) {
+                        const a = e.dataset.count.split(',');
+                        e.textContent = Math.round(+a[0] + (+a[1] - +a[0]) * Math.min(1, p * 1.7)) + (a[2] || '');
+                    });
+                });
+            }
+            function req() { if (!pending) { pending = true; requestAnimationFrame(update); } }
+            window.addEventListener('scroll', req, { passive: true });
+            window.addEventListener('resize', req);
+            update();
+        })();
+    </script>
     <script>
         (function () {
             const t = document.getElementById('dl-toggle'), m = document.getElementById('dl-menu');
@@ -306,6 +445,39 @@
                 ctaLiteButton: "軽量版をダウンロード",
                 ctaExtTitle: "LOL.ex+ (Plus・ブラウザ拡張機能)",
                 ctaExtLabel: "ダウンロード",
+                introKick: "VERSION",
+                introCue: "SCROLL",
+                s1l1: "見る世界を、",
+                s1l2: "変える。",
+                s1p: "顔の高さの一人称視点と、FOVの自由化。ゲームの景色が別物になります。(Alt+V)",
+                s2l1: "画面も、",
+                s2l2: "キャラも、",
+                s2l3: "思いのまま。",
+                s2p: "反転・白黒・ネオン・ピクセル化。頭も手も足も、大きさを自由に。",
+                s3l1: "さっきの瞬間を、",
+                s3l2: "逃さない。",
+                s3p: "常に直近の映像を録画して、Alt+Sで保存。MP4で、音声つき(Plus)も。",
+                s4l1: "曲は、",
+                s4l2: "どのタブでも。",
+                s4p: "YouTube の曲を再生。履歴・お気に入り・セット。Plus ならゲームを開かなくても鳴らせます。",
+                s5l1: "世界記録を、",
+                s5l2: "見逃さない。",
+                s5p: "全コースのベストタイムを集計。WRの更新は通知でお知らせ(Plus)。",
+                s6l1: "まだまだ、",
+                s6l2: "入っています。",
+                s6p: "オートエアスイッチ、ラウンドスコープ、キー入力表示、背景デザイナー、チャット翻訳。",
+                mFpv: "一人称視点",
+                mHead: "頭",
+                mSaved: "リプレイを保存しました",
+                mTrack: "お気に入りの1曲",
+                mHist: "履歴",
+                mSets: "セット",
+                mAir: "エアスイッチ",
+                mScope: "ラウンドスコープ",
+                mKeys: "キー入力表示",
+                mBg: "背景デザイナー",
+                mChat: "チャット翻訳",
+                mBest: "ベストタイム",
                 dlLabel: "ダウンロード", dlPlusName: "LOL.ex+ (Plus)", dlPlusDesc: "ブラウザ拡張機能・Chrome / Edge / Brave", dlStdName: "標準版", dlStdDesc: "全機能・Tampermonkey が必要", dlLiteName: "軽量版 (Lite)", dlLiteDesc: "動作が軽い・Tampermonkey が必要",
                 ctaExtNote: "標準版の全機能に加え、拡張機能だけの機能つき。Tampermonkey不要で、Chrome ウェブストアから追加します(Edge・Braveも同じページから)",
                 plusVersionName: "Plus (拡張機能)",
@@ -386,6 +558,39 @@
                 ctaLiteButton: "Download Lite",
                 ctaExtTitle: "LOL.ex+ (Plus · browser extension)",
                 ctaExtLabel: "Download",
+                introKick: "VERSION",
+                introCue: "SCROLL",
+                s1l1: "Change the",
+                s1l2: "way you see.",
+                s1p: "A face-height first-person view and a free FOV. The game looks like a different place. (Alt+V)",
+                s2l1: "Screen,",
+                s2l2: "character,",
+                s2l3: "your way.",
+                s2p: "Flip, grayscale, neon, pixelate. Resize the head, hands and feet however you like.",
+                s3l1: "Never miss",
+                s3l2: "that moment.",
+                s3p: "Always recording the last moments; press Alt+S to save. MP4, with audio on Plus.",
+                s4l1: "Music,",
+                s4l2: "in any tab.",
+                s4p: "Play YouTube music with history, favorites and sets. On Plus it plays without the game even open.",
+                s5l1: "Don't miss",
+                s5l2: "a world record.",
+                s5p: "Best times for every course, collected. WR updates arrive as notifications (Plus).",
+                s6l1: "And there is",
+                s6l2: "still more.",
+                s6p: "Auto air switch, round scope, key display, background designer, chat translation.",
+                mFpv: "First-person",
+                mHead: "Head",
+                mSaved: "Replay saved",
+                mTrack: "Your favorite track",
+                mHist: "History",
+                mSets: "Sets",
+                mAir: "Air switch",
+                mScope: "Round scope",
+                mKeys: "Key display",
+                mBg: "Background",
+                mChat: "Chat translate",
+                mBest: "Best times",
                 dlLabel: "Download", dlPlusName: "LOL.ex+ (Plus)", dlPlusDesc: "Browser extension · Chrome / Edge / Brave", dlStdName: "Standard", dlStdDesc: "All features · needs Tampermonkey", dlLiteName: "Lite", dlLiteDesc: "Lightest · needs Tampermonkey",
                 ctaExtNote: "Everything in Standard plus extension-only features. No Tampermonkey needed; add it from the Chrome Web Store (Edge and Brave use the same page).",
                 plusVersionName: "Plus (extension)",
@@ -471,29 +676,6 @@
             [['dl-label','dlLabel'],['dl-plus-name','dlPlusName'],['dl-plus-desc','dlPlusDesc'],['dl-std-name','dlStdName'],['dl-std-desc','dlStdDesc'],['dl-lite-name','dlLiteName'],['dl-lite-desc','dlLiteDesc']].forEach(([id, k]) => { const e = document.getElementById(id); if (e && langData[k]) e.textContent = langData[k]; });
 
 
-            document.getElementById('features-title').textContent = langData.featuresTitle;
-            document.getElementById('feature1-title').textContent = langData.feature1Title;
-            document.getElementById('feature1-desc').textContent = langData.feature1Desc;
-            document.getElementById('feature2-title').textContent = langData.feature2Title;
-            document.getElementById('feature2-desc').textContent = langData.feature2Desc;
-            document.getElementById('feature3-title').textContent = langData.feature3Title;
-            document.getElementById('feature3-desc').textContent = langData.feature3Desc;
-            document.getElementById('feature4-title').textContent = langData.feature4Title;
-            document.getElementById('feature4-desc').textContent = langData.feature4Desc;
-            document.getElementById('feature5-title').textContent = langData.feature5Title;
-            document.getElementById('feature5-desc').textContent = langData.feature5Desc;
-            document.getElementById('feature6-title').textContent = langData.feature6Title;
-            document.getElementById('feature6-desc').textContent = langData.feature6Desc;
-            document.getElementById('feature7-title').textContent = langData.feature7Title;
-            document.getElementById('feature7-desc').textContent = langData.feature7Desc;
-            document.getElementById('feature8-title').textContent = langData.feature8Title;
-            document.getElementById('feature8-desc').textContent = langData.feature8Desc;
-            document.getElementById('feature9-title').textContent = langData.feature9Title;
-            document.getElementById('feature9-desc').textContent = langData.feature9Desc;
-            document.getElementById('feature10-title').textContent = langData.feature10Title;
-            document.getElementById('feature10-desc').textContent = langData.feature10Desc;
-            document.getElementById('feature11-title').textContent = langData.feature11Title;
-            document.getElementById('feature11-desc').textContent = langData.feature11Desc;
 
             // テーブル
             document.getElementById('version-compare-title').textContent = langData.versionCompareTitle;

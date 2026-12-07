@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         LOL.ex ver0.94
+// @name         LOL.ex ver1.00
 // @namespace    http://tampermonkey.net/
-// @version      0.94
+// @version      1.00
 // @description  LOLBeans extension
 // @author       ユウキ / Yuki
 // @match        https://lolbeans.io/*
@@ -20,7 +20,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '0.94';
+    const SCRIPT_VERSION = '1.00';
 
     const STORAGE = {
         VIDEO:          'yt-videoId',
@@ -50,8 +50,8 @@
     };
 
     const DEFAULT = {
-        PRIMARY:   '#BB86FC',
-        SECONDARY: '#03DAC6',
+        PRIMARY:   '#FF00FF',
+        SECONDARY: '#00FFFF',
         BG_URLS: [
             'https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=1280&q=80',
             'https://images.unsplash.com/photo-1550859492-d5da9d8e45f3?w=1280&q=80',
@@ -438,7 +438,178 @@
 
     function saveTime() {
         if (!player) return;
-        try { const time = player.getCurrentTime?.(); if (typeof time === 'number' && !isNaN(time)) { localStorage.setItem(STORAGE.TIME, time); lastTime = time; } } catch (_) {}
+        try {
+            const time = player.getCurrentTime?.(); if (typeof time === 'number' && !isNaN(time)) { localStorage.setItem(STORAGE.TIME, time); lastTime = time; }
+            const vid = player.getVideoData?.().video_id; if (vid) { localStorage.setItem(STORAGE.VIDEO, vid); currentVideoId = vid; }   // 再生リストでも「いま聞いている曲」を覚える
+        } catch (_) {}
+    }
+    // ---- 再生状態の復元まわり(再生リストの位置・勝手に再生・再生できないとき) ----
+    const YT_IDS = 'yt-playlist-ids', YT_PLAYING = 'yt-was-playing';
+    let ytCapturePending = false, ytPendingShuffle = false, ytErrStreak = 0, ytBlockTimer = null, ytMutedFallback = false;
+    function ytReadIds() { try { const a = JSON.parse(localStorage.getItem(YT_IDS) || 'null'); return Array.isArray(a) && a.length ? a : null; } catch (_) { return null; } }
+    function ytRestore(p) {
+        // 前回の続き(同じ再生リスト・同じ曲・同じ秒数)に戻す。前回再生中だったときだけ自動再生する
+        const pl = localStorage.getItem(STORAGE.PLAYLIST), wantPlay = getStoredBool(YT_PLAYING, false);
+        const loop = getStoredBool(STORAGE.LOOP), shuffle = getStoredBool(STORAGE.SHUFFLE);
+        const ids = ytReadIds();
+        try {
+            if (pl && ids) {
+                const i = Math.max(0, ids.indexOf(currentVideoId));
+                const o = { playlist: ids, index: i, startSeconds: i === ids.indexOf(currentVideoId) ? lastTime : 0 };
+                wantPlay ? p.loadPlaylist(o) : p.cuePlaylist(o);
+                p.setLoop(loop); ytPendingShuffle = shuffle;
+            } else if (pl) {
+                const o = { list: pl, listType: 'playlist', index: 0, startSeconds: 0 };
+                wantPlay ? p.loadPlaylist(o) : p.cuePlaylist(o);
+                p.setLoop(loop); ytCapturePending = true; ytPendingShuffle = shuffle;
+            } else if (currentVideoId) {
+                const o = { videoId: currentVideoId, startSeconds: lastTime };
+                wantPlay ? p.loadVideoById(o) : p.cueVideoById(o);
+                p.setLoop(loop);
+            }
+        } catch (e) { console.error('[LOL.ex] restore error:', e); return; }
+        if (wantPlay) ytWatchBlocked(p);
+    }
+    // ブラウザの自動再生ブロックで始まらないとき: ミュートで再生を始め、最初の操作で音を戻す
+    function ytWatchBlocked(p) {
+        clearTimeout(ytBlockTimer);
+        ytBlockTimer = setTimeout(() => {
+            try {
+                const st = p.getPlayerState(), Y = unsafeWindow.YT.PlayerState;
+                if (st === Y.PLAYING || st === Y.BUFFERING) return;
+                ytMutedFallback = true; p.mute(); p.playVideo();
+                const un = () => {
+                    window.removeEventListener('pointerdown', un, true); window.removeEventListener('keydown', un, true);
+                    try { p.unMute(); p.setVolume(parseInt(localStorage.getItem(STORAGE.VOLUME) ?? '80', 10)); if (p.getPlayerState() !== Y.PLAYING) p.playVideo(); } catch (_) {}
+                    ytMutedFallback = false;
+                };
+                window.addEventListener('pointerdown', un, true); window.addEventListener('keydown', un, true);
+            } catch (_) {}
+        }, 2500);
+    }
+    // ================================================================================================
+    //  ★ ライブラリ: 履歴 / お気に入り / 名前付きセット(音楽プレイヤー)
+    // ================================================================================================
+    const YT_LIB = 'lolex-yt-lib';
+    let libTab = 'hist', libSelSet = null;
+    function libGet() {
+        try { const o = JSON.parse(localStorage.getItem(YT_LIB) || '{}'); return { hist: o.hist || [], fav: o.fav || [], sets: o.sets || [], active: o.active || null }; }
+        catch (_) { return { hist: [], fav: [], sets: [], active: null }; }
+    }
+    function libSave(o) { try { localStorage.setItem(YT_LIB, JSON.stringify(o)); } catch (_) {} }
+    const libKey = (v, l) => (l ? 'l:' + l : 'v:' + v);
+    const libCurKey = () => libKey(currentVideoId, localStorage.getItem(STORAGE.PLAYLIST) || '');
+    const libUrl = (x) => (x.l ? 'https://www.youtube.com/playlist?list=' + x.l : 'https://www.youtube.com/watch?v=' + x.v);
+    function libAddHist(v, l) {
+        const o = libGet(), k = libKey(v, l);
+        const old = o.hist.find(x => x.k === k);
+        o.hist = o.hist.filter(x => x.k !== k);
+        o.hist.unshift({ k, v: v || '', l: l || '', t: old ? old.t : '', ts: Date.now() });
+        o.hist = o.hist.slice(0, 30);
+        libSave(o);
+    }
+    function libFillTitle(title) {          // 曲名が分かった時点で、履歴・お気に入り・セットの同じ項目に名前を入れる
+        if (!title) return;
+        const k = libCurKey(), o = libGet(); let ch = false;
+        [o.hist, o.fav, ...o.sets.map(s => s.items)].forEach(arr => arr.forEach(x => { if (x.k === k && !x.t) { x.t = title; ch = true; } }));
+        if (ch) { libSave(o); libRender(); }
+    }
+    function libIsFav(k) { return libGet().fav.some(x => x.k === k); }
+    function libToggleFav(item) {
+        const o = libGet(), i = o.fav.findIndex(x => x.k === item.k);
+        if (i >= 0) o.fav.splice(i, 1); else o.fav.unshift({ k: item.k, v: item.v, l: item.l, t: item.t || '' });
+        libSave(o); libRender(); libSyncFavBtn();
+    }
+    function libSyncFavBtn() {
+        const b = document.getElementById('yt-bar-fav'); if (!b) return;
+        const on_ = libIsFav(libCurKey()) && (currentVideoId || localStorage.getItem(STORAGE.PLAYLIST));
+        b.textContent = on_ ? '★' : '☆'; b.style.color = on_ ? '#ffe14d' : '';
+    }
+    function libCurrentItem() {
+        const l = localStorage.getItem(STORAGE.PLAYLIST) || '', v = currentVideoId || '';
+        if (!l && !v) return null;
+        let t_ = ''; try { t_ = (player && player.getVideoData && player.getVideoData().title) || ''; } catch (_) {}
+        return { k: libKey(v, l), v: l ? '' : v, l, t: t_ };
+    }
+    function libPlay(x, setName, idx) {
+        const o = libGet(); o.active = setName ? { n: setName, i: idx } : null; libSave(o);
+        loadYouTube(libUrl(x), true);
+    }
+    function libNextInSet() {                    // セット連続再生: 曲(または再生リスト)が終わったら次の項目へ
+        const o = libGet(); if (!o.active) return false;
+        const s = o.sets.find(x => x.n === o.active.n); if (!s || !s.items.length) return false;
+        const i = (o.active.i + 1) % s.items.length;
+        libPlay(s.items[i], s.n, i); libRender(); return true;
+    }
+    function libRender() {
+        const box = document.getElementById('yt-lib'); if (!box) return;
+        const ja = getLang() === 'ja', o = libGet();
+        box.textContent = '';
+        const tabs = el('div', { className: 'yt-lib-tabs' });
+        [['hist', ja ? '履歴' : 'History'], ['fav', '★'], ['sets', ja ? 'セット' : 'Sets']].forEach(([id, label]) => {
+            const b = el('button', { textContent: label, className: 'yt-lib-tab' + (libTab === id ? ' on' : '') });
+            b.addEventListener('click', () => { libTab = id; libRender(); });
+            tabs.appendChild(b);
+        });
+        box.appendChild(tabs);
+        if (!o.sets.find(s => s.n === libSelSet)) libSelSet = o.sets.length ? (o.active && o.sets.find(s => s.n === o.active.n) ? o.active.n : o.sets[0].n) : null;
+        const sel = o.sets.find(s => s.n === libSelSet) || null;
+        let items = libTab === 'hist' ? o.hist : libTab === 'fav' ? o.fav : (sel ? sel.items : []);
+        const bar = el('div', { className: 'yt-lib-bar' });
+        // セット選択(「＋」で追加する先 / セットタブでは表示中のセット)
+        const ss = el('select', { className: 'yt-lib-sel' });
+        o.sets.forEach(s => { const op = el('option', { textContent: s.n, value: s.n }); if (s.n === libSelSet) op.selected = true; ss.appendChild(op); });
+        if (!o.sets.length) ss.appendChild(el('option', { textContent: ja ? '(セットなし)' : '(no sets)', value: '' }));
+        ss.addEventListener('change', () => { libSelSet = ss.value; libRender(); });
+        bar.appendChild(ss);
+        const mk = (label, title, fn) => { const b = el('button', { className: 'yt-lib-mini', textContent: label, title }); b.addEventListener('click', fn); bar.appendChild(b); };
+        mk('＋', ja ? '新しいセットを作る' : 'New set', () => {
+            const n = (prompt(ja ? 'セットの名前' : 'Set name', '') || '').trim(); if (!n) return;
+            const o2 = libGet(); if (o2.sets.some(s => s.n === n)) { libSelSet = n; libRender(); return; }
+            o2.sets.push({ n, items: [] }); libSave(o2); libSelSet = n; libTab = 'sets'; libRender();
+        });
+        if (sel) {
+            mk('✎', ja ? '名前を変える' : 'Rename', () => {
+                const n = (prompt(ja ? '新しい名前' : 'New name', sel.n) || '').trim(); if (!n || n === sel.n) return;
+                const o2 = libGet(); if (o2.sets.some(s => s.n === n)) return;
+                const s2 = o2.sets.find(s => s.n === sel.n); s2.n = n; if (o2.active && o2.active.n === sel.n) o2.active.n = n; libSave(o2); libSelSet = n; libRender();
+            });
+            mk('🗑', ja ? 'このセットを削除' : 'Delete set', () => {
+                if (!confirm(ja ? `セット「${sel.n}」を削除しますか?` : `Delete set "${sel.n}"?`)) return;
+                const o2 = libGet(); o2.sets = o2.sets.filter(s => s.n !== sel.n); if (o2.active && o2.active.n === sel.n) o2.active = null; libSave(o2); libSelSet = null; libRender();
+            });
+        }
+        box.appendChild(bar);
+        if (!items.length) { box.appendChild(el('div', { className: 'yt-lib-empty', textContent: libTab === 'sets' ? (ja ? (sel ? '空です。履歴や★のタブで「＋」を押すと、このセットに追加できます' : '「＋」でセットを作ってください') : (sel ? 'Empty. Use the add button on history/★ rows.' : 'Create a set with the plus button.')) : (ja ? 'まだありません' : 'Nothing yet') })); return; }
+        items.forEach((x, idx) => {
+            const row = el('div', { className: 'yt-lib-row' + (o.active && libTab === 'sets' && sel && o.active.n === sel.n && o.active.i === idx ? ' playing' : '') });
+            const name = el('span', { className: 'yt-lib-name', textContent: (x.l ? '📃 ' : '🎵 ') + (x.t || (x.l ? x.l : x.v)), title: libUrl(x) });
+            name.addEventListener('click', () => { libPlay(x, libTab === 'sets' && sel ? sel.n : null, idx); libRender(); });
+            row.appendChild(name);
+            const btn = (label, title, fn) => { const b = el('button', { className: 'yt-lib-mini', textContent: label, title }); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); row.appendChild(b); };
+            if (libTab !== 'sets') {
+                btn(libIsFav(x.k) ? '★' : '☆', ja ? 'お気に入り' : 'Favorite', () => libToggleFav(x));
+                if (sel) btn('➕', ja ? `「${sel.n}」に追加` : `Add to "${sel.n}"`, () => {
+                    const o2 = libGet(), s2 = o2.sets.find(s => s.n === sel.n); if (!s2) return;
+                    if (!s2.items.some(i => i.k === x.k)) { s2.items.push({ k: x.k, v: x.v, l: x.l, t: x.t || '' }); libSave(o2); }
+                    modsToast && modsToast((ja ? '追加: ' : 'Added: ') + sel.n);
+                });
+            } else {
+                btn('▲', ja ? '上へ' : 'Up', () => { if (idx < 1) return; const o2 = libGet(), s2 = o2.sets.find(s => s.n === sel.n); [s2.items[idx - 1], s2.items[idx]] = [s2.items[idx], s2.items[idx - 1]]; libSave(o2); libRender(); });
+                btn('✕', ja ? 'セットから外す' : 'Remove', () => { const o2 = libGet(), s2 = o2.sets.find(s => s.n === sel.n); s2.items.splice(idx, 1); libSave(o2); libRender(); });
+            }
+            box.appendChild(row);
+        });
+    }
+
+    // 再生できない動画(削除・埋め込み禁止・非公開など)は飛ばして次へ
+    function onPlayerError(event) {
+        console.warn('[LOL.ex] YouTube error', event && event.data);
+        const code = event && event.data;
+        if (![2, 5, 100, 101, 150].includes(code)) return;
+        ytErrStreak++;
+        if (ytErrStreak > 8) { ytErrStreak = 0; return; }   // 全部再生できないときに無限に飛ばし続けない
+        try { if (player.getPlaylist?.()) setTimeout(() => { try { player.nextVideo(); } catch (_) {} }, 400); } catch (_) {}
     }
 
     function onPlayerReady(event) {
@@ -446,9 +617,7 @@
             event.target.unMute();
             const vol = parseInt(localStorage.getItem(STORAGE.VOLUME) ?? '80', 10);
             event.target.setVolume(vol);
-            event.target.setLoop(getStoredBool(STORAGE.LOOP));
-            if (localStorage.getItem(STORAGE.PLAYLIST)) event.target.setShuffle(getStoredBool(STORAGE.SHUFFLE));
-            if (!localStorage.getItem(STORAGE.PLAYLIST) && lastTime > 0) event.target.seekTo(lastTime, true);
+            ytRestore(event.target);
             updateBarTitle();
         } catch (e) { console.error('[LOL.ex] onPlayerReady error:', e); }
     }
@@ -456,6 +625,20 @@
     function onPlayerStateChange(event) {
         clearInterval(saveTimeInterval); saveTimeInterval = null;
         try {
+            const Y = unsafeWindow.YT.PlayerState;
+            if ((event.data === Y.PLAYING || event.data === Y.CUED) && ytCapturePending) {
+                // 再生リストの中身(曲IDの一覧)を保存しておく → 次回はこの一覧から同じ位置に即復帰できる
+                ytCapturePending = false;
+                try { const ids = player.getPlaylist?.(); if (ids && ids.length) localStorage.setItem(YT_IDS, JSON.stringify(ids)); } catch (_) {}
+            }
+            if ((event.data === Y.PLAYING || event.data === Y.CUED) && ytPendingShuffle) {
+                ytPendingShuffle = false;
+                try { player.setShuffle(true); } catch (_) {}
+            }
+            if (event.data === Y.PLAYING) { try { libFillTitle(player.getVideoData?.().title); libSyncFavBtn(); } catch (_) {} }
+            if (event.data === Y.ENDED) { try { libNextInSet(); } catch (_) {} }
+            if (event.data === Y.PLAYING) { ytErrStreak = 0; try { localStorage.setItem(YT_PLAYING, 'true'); } catch (_) {} }
+            else if (event.data === Y.PAUSED && !ytMutedFallback) { try { localStorage.setItem(YT_PLAYING, 'false'); } catch (_) {} }
             if (event.data === unsafeWindow.YT.PlayerState.PLAYING) { saveTimeInterval = setInterval(saveTime, 2000); updateBarTitle(); updateBarPlayButton(true); }
             else if (event.data === unsafeWindow.YT.PlayerState.PAUSED) { updateBarPlayButton(false); }
             else if (event.data === unsafeWindow.YT.PlayerState.ENDED) { saveTime(); updateBarPlayButton(false); }
@@ -524,7 +707,7 @@
         return { videoId, playlistId };
     }
 
-    function loadYouTube(inputVal) {
+    function loadYouTube(inputVal, fromSet) {
         if (!player || typeof player.loadPlaylist !== 'function') return;
         const val = (inputVal || '').trim();
         let videoId = null, playlistId = null;
@@ -537,10 +720,13 @@
         localStorage.setItem(STORAGE.VIDEO, videoId || '');
         localStorage.setItem(STORAGE.PLAYLIST, playlistId || '');
         localStorage.setItem(STORAGE.TIME, 0);
-        lastTime = 0; currentVideoId = videoId;
+        if (!fromSet) { const o_ = libGet(); if (o_.active) { o_.active = null; libSave(o_); } }
+        if (videoId || playlistId) libAddHist(playlistId ? '' : videoId, playlistId || '');
+        localStorage.setItem(YT_PLAYING, 'true'); localStorage.removeItem(YT_IDS);
+        lastTime = 0; currentVideoId = videoId; ytErrStreak = 0;
         const loop = getStoredBool(STORAGE.LOOP), shuffle = getStoredBool(STORAGE.SHUFFLE);
         try {
-            if (playlistId) { player.loadPlaylist({ list: playlistId, listType: 'playlist', index: 0, startSeconds: 0 }); player.setLoop(loop); player.setShuffle(shuffle); player.unMute(); player.playVideo(); }
+            if (playlistId) { ytCapturePending = true; ytPendingShuffle = shuffle; player.loadPlaylist({ list: playlistId, listType: 'playlist', index: 0, startSeconds: 0 }); player.setLoop(loop); player.unMute(); player.playVideo(); }
             else if (videoId) { player.loadVideoById({ videoId, startSeconds: 0 }); player.setLoop(loop); player.unMute(); player.playVideo(); }
             else { player.stopVideo(); }
         } catch (e) { console.error('[LOL.ex] loadYouTube error:', e); }
@@ -1076,6 +1262,21 @@
             #yt-card-volume { -webkit-appearance: none; appearance: none; width: 52px; height: 3px; background: rgba(255,255,255,0.22); border-radius: 2px; outline: none; cursor: pointer; flex-shrink: 0; }
             #yt-card-volume::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; background: var(--secondary-color, #03DAC6); border-radius: 50%; }
             #yt-url-panel { position: fixed; right: 18px; bottom: 238px; width: 200px; background: rgba(8,8,16,0.96); border: 1.5px solid var(--primary-color, #BB86FC); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; z-index: 10001; }
+            #yt-url-panel { width: 280px !important; max-height: 62vh; overflow-y: auto; }
+            #yt-lib { margin-top: 8px; }
+            .yt-lib-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+            #yt-url-panel .yt-lib-tab { width: auto; flex: 1; background: transparent; color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.2); padding: 3px 6px; font-size: 12px; }
+            #yt-url-panel .yt-lib-tab.on { background: var(--secondary-color, #03DAC6); color: #08080f; border-color: transparent; }
+            .yt-lib-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; }
+            #yt-url-panel .yt-lib-sel { flex: 1; min-width: 0; background: rgba(255,255,255,.07); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 4px; font-size: 12px; padding: 2px; }
+            #yt-url-panel .yt-lib-sel option { background: #10101a; }
+            #yt-url-panel .yt-lib-mini { width: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.2); padding: 2px 6px; font-size: 12px; flex: none; }
+            #yt-url-panel .yt-lib-mini:hover { background: rgba(255,255,255,.15); }
+            .yt-lib-row { display: flex; align-items: center; gap: 4px; padding: 4px 2px; border-bottom: 1px solid rgba(255,255,255,.07); }
+            .yt-lib-row.playing { background: rgba(3,218,198,.12); }
+            .yt-lib-name { flex: 1; min-width: 0; font-size: 12px; color: #fff; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .yt-lib-name:hover { color: var(--secondary-color, #03DAC6); }
+            .yt-lib-empty { font-size: 12px; color: rgba(255,255,255,.55); padding: 8px 2px; }
             #yt-url-panel.yt-url-hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
             #yt-url-panel input { width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; color: #fff; font-size: 0.78em; padding: 5px 7px; outline: none; box-sizing: border-box; }
             #yt-url-panel button { width: 100%; background: var(--secondary-color, #03DAC6); color: #08080f; border: none; border-radius: 4px; padding: 5px; font-size: 0.78em; font-weight: 700; cursor: pointer; }
@@ -1118,10 +1319,12 @@
             el('button', { className: 'yt-card-btn', id: 'yt-card-play',      textContent: '▶' }),
             el('button', { className: 'yt-card-btn', id: 'yt-bar-next',       textContent: '⏭' }),
             el('input',  { type: 'range', id: 'yt-card-volume', min: '0', max: '100', value: String(volume) }),
+            el('button', { className: 'yt-card-btn', id: 'yt-bar-fav', textContent: '☆', title: 'Favorite' }),
             el('button', { className: 'yt-card-btn', id: 'yt-bar-url-toggle', textContent: '🔗' })
         );
         const urlPanel = el('div', { id: 'yt-url-panel' }); urlPanel.classList.add('yt-url-hidden');
-        append(urlPanel, el('input', { type: 'text', id: 'yt-video-id-input', placeholder: t('ytInputPlaceholder') }), el('button', { id: 'yt-load-button', textContent: t('ytLoadButton') }));
+        append(urlPanel, el('input', { type: 'text', id: 'yt-video-id-input', placeholder: t('ytInputPlaceholder') }), el('button', { id: 'yt-load-button', textContent: t('ytLoadButton') }), el('div', { id: 'yt-lib' }));
+        libRender();
         document.body.appendChild(urlPanel);
         const floatBtn = el('button', { id: 'yt-float-btn', textContent: '🎵' });
         document.body.appendChild(floatBtn);
@@ -1131,9 +1334,9 @@
         unsafeWindow.onYouTubeIframeAPIReady = function () {
             isApiReady = true;
             player = new unsafeWindow.YT.Player('yt-player', {
-                height: '1', width: '1', videoId: currentVideoId || '',
-                playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0 },
-                events: { onReady: onPlayerReady, onStateChange: onPlayerStateChange },
+                height: '1', width: '1',
+                playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0 },
+                events: { onReady: onPlayerReady, onStateChange: onPlayerStateChange, onError: onPlayerError },
             });
         };
         if (!unsafeWindow.YT) document.head.appendChild(el('script', { src: 'https://www.youtube.com/iframe_api' }));
@@ -1146,12 +1349,13 @@
         on($('yt-bar-prev'),       { click: () => { try { player?.previousVideo?.(); } catch (_) {} }});
         on($('yt-bar-next'),       { click: () => { try { player?.nextVideo?.();     } catch (_) {} }});
         on($('yt-card-volume'),    { input: e => { const vol = parseInt(e.target.value, 10); localStorage.setItem(STORAGE.VOLUME, vol); try { player?.setVolume?.(vol); } catch (_) {} }});
+        on($('yt-bar-fav'), { click: () => { const it = libCurrentItem(); if (it) { libToggleFav(it); } } });
         on($('yt-bar-url-toggle'), { click: () => {
             const panel = $('yt-url-panel'); if (!panel) return;
             const card = $('yt-card');
             if (card && !card.classList.contains('yt-card-visible')) { card.classList.add('yt-card-visible'); setStoredBool(STORAGE.BAR_VISIBLE, true); }
             const isNowHidden = panel.classList.toggle('yt-url-hidden');
-            if (!isNowHidden) setTimeout(() => $('yt-video-id-input')?.focus(), 50);
+            if (!isNowHidden) { libRender(); setTimeout(() => $('yt-video-id-input')?.focus(), 50); }
         }});
         on($('yt-load-button'),    { click: () => { loadYouTube($('yt-video-id-input')?.value || ''); hideUrl(); }});
         on($('yt-video-id-input'), { keydown: e => { if (e.key === 'Enter') { loadYouTube(e.target.value); hideUrl(); } if (e.key === 'Escape') hideUrl(); e.stopPropagation(); }});
@@ -1499,7 +1703,7 @@
         const ytFs = document.createElement('fieldset');
         const ytLegend = document.createElement('legend'); ytLegend.innerHTML = `<i class="fab fa-youtube"></i> ${t('ytSettings')}`;
         ytFs.appendChild(ytLegend);
-        const ytOn = getStoredBool(STORAGE.YT_ENABLED, true);
+        const ytOn = getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT);
         const ytMasterRow = makeToggleRow('ytEnableToggle', `<i class="fas fa-power-off"></i>${t('ytEnable')}`, ytOn);
         ytMasterRow.classList.add('lolex-yt-master'); ytFs.appendChild(ytMasterRow);
         if (!ytOn) ytFs.classList.add('lolex-yt-off');
@@ -1563,7 +1767,7 @@
         // ── チャット自動翻訳 ──
         const chatFs = document.createElement('fieldset');
         const chatLegend = document.createElement('legend'); chatLegend.innerHTML = `<i class="fas fa-language"></i> ${t('chatTrTitle')}`; chatFs.appendChild(chatLegend);
-        chatFs.appendChild(makeToggleRow('chatTrToggle', `<i class="fas fa-comments"></i>${t('chatTrEnable')}`, getStoredBool(STORAGE.CHAT_TR, true)));
+        chatFs.appendChild(makeToggleRow('chatTrToggle', `<i class="fas fa-comments"></i>${t('chatTrEnable')}`, getStoredBool(STORAGE.CHAT_TR, !window.__LOLEX_EXT)));
         const chatNote = document.createElement('div'); chatNote.className = 'lolex-note'; chatNote.textContent = t('chatTrNote'); chatFs.appendChild(chatNote);
         container.appendChild(chatFs);
 
@@ -1674,7 +1878,7 @@
         if (_hotkeyHandler) { document.removeEventListener('keydown', _hotkeyHandler, { capture: true }); window.removeEventListener('keydown', _hotkeyHandler, { capture: true }); _hotkeyHandler = null; }
         const cfg = getHotkeyConfig();
         _hotkeyHandler = (e) => {
-            if (!getStoredBool(STORAGE.YT_ENABLED, true)) return;
+            if (!getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) return;
             const match = e.key.toLowerCase() === cfg.key.toLowerCase() && !!e.ctrlKey === !!cfg.ctrlKey && !!e.altKey === !!cfg.altKey && !!e.shiftKey === !!cfg.shiftKey;
             if (!match) return;
             e.preventDefault(); e.stopImmediatePropagation(); toggleYouTubeVisibility();
@@ -1707,7 +1911,7 @@
         createBackgroundModal();
         buildKeyDisplayUI();
         bindKeyDisplayInputListeners();
-        setTimeout(() => { if (getStoredBool(STORAGE.YT_ENABLED, true)) initYouTubePlayerUI(); }, 1000);
+        setTimeout(() => { if (getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) initYouTubePlayerUI(); }, 1000);
         window.addEventListener('beforeunload', saveTime);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveTime(); });
     }
@@ -1852,7 +2056,7 @@
         const name = document.createElement('span'); name.className = 'qm-name';
         const send = (src, type) => src.dispatchEvent(new Event(type, { bubbles: true }));
         if (kind === 'fn') {
-            if (!getStoredBool(STORAGE.YT_ENABLED, true)) return null;
+            if (!getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) return null;
             const btn = document.createElement('button'); btn.className = 'qm-btn'; btn.type = 'button';
             name.textContent = b(); btn.innerHTML = '<i class="fas fa-music"></i>'; btn.addEventListener('click', a);
             row.appendChild(name); row.appendChild(btn); return row;
@@ -2157,7 +2361,7 @@
     const rpSup = (list) => list.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
     const rpMp4  = rpSup(['video/mp4;codecs=avc1', 'video/mp4;codecs=h264', 'video/mp4']);
     const rpWebm = rpSup(['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm']);   // H.264入りWebMは再生できないプレイヤーが多いので避ける
-    const rpPickMime = () => (M.replayFmt === 'webm' ? (rpWebm || rpMp4) : (rpMp4 || rpWebm));   // MP4が使えない環境は自動でWebM
+    const rpPickMime = () => (M.replayFmt === 'webm' || window.__lolexAudio ? (rpWebm || rpMp4) : (rpMp4 || rpWebm));   // MP4が使えない環境は自動でWebM
     let rpMime = rpPickMime();
     const rpExt = () => (rpMime && rpMime.indexOf('mp4') !== -1 ? 'mp4' : 'webm');
 
@@ -2252,7 +2456,7 @@
     function rpStopAll() {
         clearTimeout(rp.stagger); clearInterval(rp.tick);
         rp.slots.slice().forEach(rpStopSlot);
-        if (rp.stream) { rp.stream.getTracks().forEach(x => x.stop()); rp.stream = null; }
+        if (rp.stream) { rp.stream.getVideoTracks().forEach(x => x.stop()); rp.stream = null; }   // 音声トラックは使い回すので止めない
         rp.canvas = null;
     }
     function rpStartAll() {
@@ -2269,6 +2473,7 @@
             } else {
                 rp.stream = rp.canvas.captureStream(rpQ().fps);
             }
+            if (window.__lolexAudio) window.__lolexAudio.dest.stream.getAudioTracks().forEach(tr => rp.stream.addTrack(tr));
         } catch (e) { console.error('[LOL.ex replay]', e); return; }
         rp.startedAt = performance.now(); rp.size = rp.canvas.width + 'x' + rp.canvas.height;
         rpStartSlot();
@@ -2507,6 +2712,73 @@
         return true;
     }
     const _modsHookTimer = setInterval(() => { if (modsInstall()) clearInterval(_modsHookTimer); }, 20);
+
+
+    // ---------- 拡張機能との連携(拡張機能版のみ。ユーザースクリプトでは何も起きない) ----------
+    async function lolexAttachTabAudio(id) {
+        try {
+            const st = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: id } }, video: false });
+            if (window.__lolexAudio) { try { window.__lolexAudio.st.getTracks().forEach(x => x.stop()); window.__lolexAudio.ac.close(); } catch (_) {} }
+            const ac = new AudioContext(), src = ac.createMediaStreamSource(st), dest = ac.createMediaStreamDestination();
+            src.connect(dest); src.connect(ac.destination);   // タブ音声を奪うと無音になるので、聞こえる側にも流し直す
+            window.__lolexAudio = { ac, dest, st };
+            rpMime = rpPickMime(); rpRestart();
+            modsToast('音声録音: ON(WebMで保存されます)');
+        } catch (err) { console.warn('[LOL.ex audio]', err); modsToast('音声録音を開始できませんでした'); }
+    }
+    function lolexDetachTabAudio() {
+        const a = window.__lolexAudio; if (!a) return;
+        try { a.st.getTracks().forEach(x => x.stop()); a.dest.stream.getTracks().forEach(x => x.stop()); a.ac.close(); } catch (_) {}
+        window.__lolexAudio = null; rpMime = rpPickMime(); rpRestart(); modsToast('音声録音: OFF');
+    }
+    async function lolexToggleRec() {
+        const v = !M.replayOn;
+        if (v && rp.manual) await rpManualStop(true);
+        M.replayOn = v; if (v) { rp.compose = true; rpStartAll(); } else rpStopAll();
+        modsSave(); modsUpdateReplayStatus(); modsToast(`${t('modsReplayEnable')}: ${v ? 'ON' : 'OFF'}`);
+        const cb = document.getElementById('modsReplayOn'); if (cb) cb.checked = v;
+    }
+    function lolexStatus() {
+        let title = '', playing = false, vid = '', cur = 0, dur = 0, vol = 0;
+        try { const vd = player.getVideoData(); title = vd.title || ''; vid = vd.video_id || ''; playing = player.getPlayerState() === unsafeWindow.YT.PlayerState.PLAYING; cur = player.getCurrentTime() || 0; dur = player.getDuration() || 0; vol = player.getVolume(); } catch (_) {}
+        return { ver: SCRIPT_VERSION, title, playing, vid, cur, dur, vol, rec: !!M.replayOn, manual: !!rp.manual, audio: !!window.__lolexAudio };
+    }
+    window.addEventListener('message', (e) => {
+        if (e.source !== window || !e.data) return;
+        const d = e.data;
+        if (d.lolexAudioId) { lolexAttachTabAudio(d.lolexAudioId); return; }
+        if (d.lolexApply) {   // ポップアップ/他PCからの設定変更を即時反映
+            const a = d.lolexApply;
+            try {
+                if ('lolex-mods' in a) {
+                    const wasRec = M.replayOn;
+                    Object.assign(M, JSON.parse(a['lolex-mods'] || '{}'));
+                    if (M.replayOn !== wasRec) { if (M.replayOn) { rp.compose = true; rpStartAll(); } else rpStopAll(); modsUpdateReplayStatus(); }
+                    modsSyncPixel();
+                }
+                if ('lolex-mods-target' in a && (a['lolex-mods-target'] === 'me' || a['lolex-mods-target'] === 'all')) M.target = a['lolex-mods-target'];
+                if ('lolex-keydisplay-enabled' in a) refreshKeyDisplayVisibility();
+                if ('lolex-chat-translate' in a) chatTrApply();
+                if ('lolex-language' in a) { invalidateLangCache(); try { createSettings(); updateProfileUILang(); chatTrReset(); } catch (_) {} }
+                if ('lolex-primary-color' in a || 'lolex-secondary-color' in a) { applyColorTheme(getPrimaryColor(), getSecondaryColor()); try { updateCourseLabels(); } catch (_) {} }
+            } catch (err) { console.warn('[LOL.ex ext] apply failed', err); }
+            return;
+        }
+        if (!d.lolexCmd) return;
+        try {
+            switch (d.lolexCmd) {
+                case 'bgm-toggle': document.getElementById('yt-card-play')?.click(); break;
+                case 'bgm-next':   document.getElementById('yt-bar-next')?.click(); break;
+                case 'bgm-prev':   document.getElementById('yt-bar-prev')?.click(); break;
+                case 'save':       rpAction(); break;
+                case 'rec-toggle': lolexToggleRec(); break;
+                case 'audio-off':  lolexDetachTabAudio(); break;
+                case 'seek':       if (player && typeof d.arg === 'number') player.seekTo(d.arg, true); break;
+                case 'vol':        if (player && typeof d.arg === 'number') { player.setVolume(d.arg); try { localStorage.setItem(STORAGE.VOLUME, String(d.arg)); } catch (_) {} const v = document.getElementById('yt-card-volume'); if (v) v.value = d.arg; } break;
+                case 'status':     window.postMessage({ lolexStatus: lolexStatus() }, '*'); break;
+            }
+        } catch (err) { console.warn('[LOL.ex cmd]', err); }
+    });
 
     // ---------- ホットキー ----------
     window.addEventListener('keydown', (e) => {
@@ -2897,7 +3169,7 @@
     // ================================================================================================
     const CT = { cache: new Map(), pending: new Set(), queue: [], running: 0, targets: [], obs: null, timer: null, booted: false };
     const CT_MAX_CONCURRENT = 2, CT_CACHE_LIMIT = 500;
-    const chatTrOn = () => getStoredBool(STORAGE.CHAT_TR, true);
+    const chatTrOn = () => getStoredBool(STORAGE.CHAT_TR, !window.__LOLEX_EXT);
     const chatTrTarget = () => (getLang() === 'en' ? 'en' : 'ja');
 
     function chatTrHttpGet(url) {

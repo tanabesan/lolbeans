@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         LOL.ex ver1.00
+// @name         LOL.ex ver1.01
 // @namespace    http://tampermonkey.net/
-// @version      1.00
+// @version      1.01
 // @description  LOLBeans extension
 // @author       ユウキ / Yuki
 // @match        https://lolbeans.io/*
@@ -20,7 +20,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '1.00';
+    const SCRIPT_VERSION = '1.01';
 
     const STORAGE = {
         VIDEO:          'yt-videoId',
@@ -201,6 +201,7 @@
             // ★ ゲーム演出 (v0.86)
             modsViewTitle:       '視点',
             modsFpv:             '一人称視点',
+            modsMinimap:         'ミニマップ',
             modsFpvEye:          '目の高さ',
             modsFpvFwd:          '目の前後位置',
             modsFpvHideHead:     '自分の頭を隠す',
@@ -331,6 +332,7 @@
             // ★ Game effects (v0.86)
             modsViewTitle:       'View',
             modsFpv:             'First-person view',
+            modsMinimap:         'Minimap',
             modsFpvEye:          'Eye height',
             modsFpvFwd:          'Eye forward offset',
             modsFpvHideHead:     'Hide own head',
@@ -1994,7 +1996,7 @@
         fovOn: false, fov: 100,
         flipX: false, flipY: false, rot: 0, spin: 0, filter: 'none', pixel: 100,
         target: 'me', head: 1, hand: 1, foot: 1,
-        replayOn: false, replayMin: 60, replayMbps: 4, replayUI: true, replayQ: 'standard', replayFmt: 'mp4',
+        minimap: false, mmSize: 200, mmZoom: 0.25, replayOn: false, replayMin: 60, replayMbps: 4, replayUI: true, replayQ: 'standard', replayFmt: 'mp4',
     };
     try { Object.assign(M, JSON.parse(localStorage.getItem(MODS_KEY) || '{}')); } catch (_) {}
     // 一人称視点は固定設定(ON/OFFのみ)・FOVはゲーム標準のまま
@@ -2009,7 +2011,7 @@
     // ---------- 簡易メニュー (Alt+Q) : 設定画面の入力欄を直接操作するのでUIと常に同期 ----------
     const QM_SECTIONS = [
         { title: () => t('modsViewTitle'), icon: 'fa-eye', rows: [
-            ['check', 'modsFpvToggle'] ] },
+            ['check', 'modsFpvToggle'], ['check', 'modsMinimapToggle'] ] },
         { title: () => t('modsFxTitle'), icon: 'fa-magic', rows: [
             ['check', 'modsFlipX'], ['check', 'modsFlipY'], ['select', 'modsFilter'], ['range', 'modsRot'] ] },
         { title: () => (getLang() === 'ja' ? '表示' : 'Display'), icon: 'fa-keyboard', rows: [
@@ -2222,6 +2224,158 @@
         }
         if (best) _lpSticky = best;
         return best || (alive(_lpSticky) ? _lpSticky : null);
+    }
+
+
+    // ---------- ミニマップ(真上から撮った1枚+プレイヤーの点) ----------
+    const mm = { sky: new WeakSet(), r: null, scene: null, img: null, cx: 0, cz: 0, span: 1, sig: -1, seen: 0, stable: 0, cv: null, ctx: null, tick: 0, busy: false };
+    // ---------- エディター/ホーム画面ではミニマップと入力表示を隠す ----------
+    // エディターを開くと #editor-ui が表示される(プレイ中は存在しない/非表示)
+    let _inEditor = false;
+    const lxInEditor = () => _inEditor;
+    (function lxEditorWatch() {
+        const st = document.createElement('style');
+        st.textContent = 'html.lolex-in-editor #lolex-minimap, html.lolex-in-editor #lolex-keydisplay { display: none !important; }';
+        (document.head || document.documentElement).appendChild(st);
+        setInterval(() => {
+            // エディター(#editor-ui)かホーム(#home-screen)が表示されている間は「プレイ中ではない」
+            const shown = (id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 30 && r.height > 20 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+            const on = shown('editor-ui') || shown('home-screen');
+            if (on !== _inEditor) { _inEditor = on; document.documentElement.classList.toggle('lolex-in-editor', on); }
+        }, 400);
+    })();
+    // 空(スカイドーム)判定: 内向きの面、名前、巨大な球
+    function mmIsSkyBase(o) {
+        try {
+            if (/sky|dome|cloud_?bg|stars?/i.test(o.name || '')) return true;
+            const m = Array.isArray(o.material) ? o.material[0] : o.material;
+            if (m && m.side === 1 /* BackSide */) return true;
+            const g = o.geometry; if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere && g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) > 2500) return true; }
+        } catch (_) {}
+        return false;
+    }
+    function mmIsSky(o) { return mm.sky.has(o) || mmIsSkyBase(o); }
+    // 形による空の判定: 平らでない大きな殻で、それより十分小さいメッシュ全部を内側に含み、その約1.8倍より大きいもの
+    function mmDetectSky(scene) {
+        const T = modsT, rows = [], v = new T.Vector3();
+        scene.traverse(o => {
+            if (!o.isMesh || !o.visible || mmIsSkyBase(o)) return;
+            const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return;
+            const sz = b.getSize(new T.Vector3()); rows.push({ o, b, sz, ext: Math.max(sz.x, sz.z) });
+        });
+        if (rows.length < 2) return;
+        for (const r of rows) {
+            if (mm.sky.has(r.o) || r.sz.y < 0.25 * r.ext) continue;        // 平らな地面は対象外
+            const U = new T.Box3(); let n = 0;
+            for (const q of rows) if (q !== r && q.ext < 0.5 * r.ext) { U.union(q.b); n++; }
+            if (!n || U.isEmpty()) continue;
+            const us = U.getSize(v), inside = r.b.min.x <= U.min.x && r.b.max.x >= U.max.x && r.b.min.y <= U.min.y && r.b.max.y >= U.max.y && r.b.min.z <= U.min.z && r.b.max.z >= U.max.z;
+            if (inside && r.ext > 1.8 * Math.max(us.x, us.z)) { mm.sky.add(r.o); console.log('[LOL.ex minimap] 空として除外:', r.o.name || r.o.type, r.sz.toArray().map(x => Math.round(x))); }
+        }
+    }
+    function mmCountReal(scene) {
+        mmDetectSky(scene); let n = 0; scene.traverse(o => { if (o.isMesh && !mmIsSky(o)) n++; }); return n; }
+    function mmCapture(scene) {
+        // ゲーム自身のレンダラーで、画面ではなく裏のバッファ(レンダーターゲット)に1回だけ描いて読み取る。
+        // 別のレンダラー/GLコンテキストを作らないので、ゲーム側の描画の状態(水など)に影響しない。
+        const T = modsT, r = mm.r; if (!T || !r) { console.log('[LOL.ex minimap] レンダラー未取得'); return false; }
+        mmDetectSky(scene);
+        const v = new T.Vector3(), box = new T.Box3(), hidden = [];
+        scene.traverse(o => {
+            if (o.isMesh && o.visible && mmIsSky(o)) { hidden.push(o); return; }
+            if (o.isMesh && o.visible) { const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return; b.getSize(v); if (Math.max(v.x, v.y, v.z) < 5000) box.union(b); }
+            if (o.isPlayer && o.visible) hidden.push(o);
+        });
+        if (box.isEmpty()) { console.log('[LOL.ex minimap] 撮影できる足場がありません'); return false; }
+        const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+        const half = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 * 1.05 || 10;
+        let R = 2048; try { R = Math.min(2048, (r.capabilities && r.capabilities.maxTextureSize) || 2048); } catch (_) {}
+        const opts = { depthBuffer: true }; try { if (r.capabilities && r.capabilities.isWebGL2) opts.samples = 4; } catch (_) {}
+        let rt = null;
+        const prevRT = r.getRenderTarget ? r.getRenderTarget() : null, prevAuto = r.autoClear;
+        const prevCol = new T.Color(); try { r.getClearColor(prevCol); } catch (_) {}
+        const prevAlpha = r.getClearAlpha ? r.getClearAlpha() : 1;
+        try {
+            rt = new T.WebGLRenderTarget(R, R, opts);
+            // RTへの描画は自動でsRGB化されないので、色空間を指定して見た目を画面と同じにする
+            try { if (T.SRGBColorSpace) rt.texture.colorSpace = T.SRGBColorSpace; else if (T.sRGBEncoding) rt.texture.encoding = T.sRGBEncoding; } catch (_) {}
+            // カメラは足場の一番高い所のすぐ上(空の天井より低い=空の内側)に置き、奥行きも足場の高さの範囲に絞る。
+            // こうすると、カメラより低い位置にある空や、足場より下の空の下半分は写らない
+            const hgt = Math.max(1, box.max.y - box.min.y), camY = box.max.y + Math.max(2, hgt * 0.02);
+            const cam = new T.OrthographicCamera(-half, half, half, -half, 0.1, camY - box.min.y + Math.max(5, hgt * 0.05));
+            cam.position.set(cx, camY, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, cz);
+            hidden.forEach(o => { o.visible = false; });
+            r.setRenderTarget(rt); r.setClearColor(0x000000, 1); r.autoClear = true;
+            (r.__lolexOrigRender || r.render).call(r, scene, cam);
+            const buf = new Uint8Array(R * R * 4); r.readRenderTargetPixels(rt, 0, 0, R, R, buf);
+            const out = document.createElement('canvas'); out.width = out.height = R;
+            const id = out.getContext('2d').createImageData(R, R), row = R * 4;
+            for (let y = 0; y < R; y++) id.data.set(buf.subarray((R - 1 - y) * row, (R - y) * row), y * row);   // 上下反転
+            out.getContext('2d').putImageData(id, 0, 0);
+            mm.img = out; mm.cx = cx; mm.cz = cz; mm.span = half * 2;
+            console.log('[LOL.ex minimap] captured ' + JSON.stringify({ real: mmCountReal(scene), size: R, center: [+cx.toFixed(1), +cz.toFixed(1)], span: +(half * 2).toFixed(1), y: [+box.min.y.toFixed(1), +box.max.y.toFixed(1)] }));
+        } catch (e) { console.warn('[LOL.ex minimap]', e); return false; }
+        finally {
+            hidden.forEach(o => { o.visible = true; });
+            try { r.setRenderTarget(prevRT); r.setClearColor(prevCol, prevAlpha); r.autoClear = prevAuto; } catch (_) {}
+            try { rt && rt.dispose(); } catch (_) {}
+        }
+        return true;
+    }
+    function mmEnsureCanvas() {
+        if (mm.cv && mm.cv.isConnected) return mm.cv;
+        const c = document.createElement('canvas'); c.id = 'lolex-minimap';
+        c.style.cssText = 'position:fixed;right:14px;top:70px;z-index:2147483000;pointer-events:none;border:2px solid #19f4ff;box-shadow:0 0 12px #19f4ff,inset 0 0 14px rgba(25,244,255,.25);background:#000;opacity:.92';
+        document.body.appendChild(c); mm.cv = c; mm.ctx = c.getContext('2d'); return c;
+    }
+    function mmFrame(scene, lp, rr) {
+        if (rr) mm.r = rr;
+        if (!M.minimap || lxInEditor()) { if (mm.cv) mm.cv.style.display = 'none'; return; }
+        if (!document.body) return;
+        const T = modsT;
+        // シーンが替わった/中身が大きく変わったら、少し待って撮り直す
+        if (mm.scene !== scene) { mm.scene = scene; mm.img = null; mm.sig = -1; mm.seen = 0; }
+        mm.seen++;
+        if (mm.seen % 180 === 1) {
+            const n = mmCountReal(scene);
+            if (n !== mm.sig) { mm.sig = n; mm.stable = 0; } else mm.stable++;
+            if (n >= 3 && mm.stable === 1 && !mm.busy && (!mm.img || mm.shotSig !== n)) { mm.busy = true; try { if (mmCapture(scene)) mm.shotSig = n; } finally { mm.busy = false; } }
+        }
+        if (!mm.img) { if (mm.cv) mm.cv.style.display = 'none'; return; }
+        const now = performance.now(); if (document.hidden || (mm.cv && mm.cv.style.display !== 'none' && now - (mm.last || 0) < 50)) return; mm.last = now;
+        const c = mmEnsureCanvas(), CS = Math.max(100, Math.min(360, M.mmSize | 0)), dpr = Math.min(3, window.devicePixelRatio || 1), S = Math.round(CS * dpr);
+        if (c.width !== S || c.height !== S) { c.width = c.height = S; }
+        for (const k of ['width', 'height', 'min-width', 'max-width', 'min-height', 'max-height']) c.style.setProperty(k, CS + 'px', 'important');
+        c.style.setProperty('aspect-ratio', '1 / 1', 'important'); c.style.setProperty('box-sizing', 'border-box', 'important'); c.style.setProperty('left', 'auto', 'important'); c.style.setProperty('bottom', 'auto', 'important'); c.style.setProperty('transform', 'none', 'important');
+        c.style.display = '';
+        const g = mm.ctx; g.clearRect(0, 0, S, S); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; const K = S / CS, Z = Math.max(0.05, Math.min(1, M.mmZoom || 0.25));
+        // 自分を中心に、地図全体のZ倍の範囲だけを映す(範囲外は黒)
+        const cxw = lp ? lp.position.x : mm.cx, czw = lp ? lp.position.z : mm.cz, view = mm.span * Z, R = mm.img.width;
+        const sx = ((cxw - mm.cx) / mm.span + 0.5) * R - view / mm.span * R / 2, sy = ((czw - mm.cz) / mm.span + 0.5) * R - view / mm.span * R / 2, sw = view / mm.span * R;
+        g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+        const ix0 = Math.max(0, sx), iy0 = Math.max(0, sy), ix1 = Math.min(R, sx + sw), iy1 = Math.min(R, sy + sw);
+        if (ix1 > ix0 && iy1 > iy0) g.drawImage(mm.img, ix0, iy0, ix1 - ix0, iy1 - iy0, (ix0 - sx) / sw * S, (iy0 - sy) / sw * S, (ix1 - ix0) / sw * S, (iy1 - iy0) / sw * S);
+        const pos = (o) => [((o.position.x - cxw) / view + 0.5) * S, ((o.position.z - czw) / view + 0.5) * S];
+        for (const o of scene.children) {
+            if (!o.isPlayer || o === lp) continue;
+            const [x, y] = pos(o); if (x < -6 || y < -6 || x > S + 6 || y > S + 6) continue; g.fillStyle = '#19f4ff'; g.beginPath(); g.arc(x, y, 3.2 * K, 0, 7); g.fill();
+        }
+        if (lp) {
+            const [x, y] = pos(lp); let fx = 0, fz = 1;
+            try { const d = new T.Vector3(0, 0, 1).applyEuler(lp.input.direction); fx = d.x; fz = d.z; } catch (_) {}
+            const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+            // 視線: 左右に広がる半透明の扇形
+            const ang = Math.atan2(fz, fx), len = 44 * K, half = 0.62;
+            const grad = g.createRadialGradient(x, y, 4 * K, x, y, len);
+            grad.addColorStop(0, 'rgba(255,225,77,.55)'); grad.addColorStop(1, 'rgba(255,225,77,0)');
+            g.fillStyle = grad; g.beginPath(); g.moveTo(x, y); g.arc(x, y, len, ang - half, ang + half); g.closePath(); g.fill();
+            // 自分: ビーンの顔(青い丸+白い顔+黒い目)
+            const r = 9 * K;
+            g.shadowColor = '#19f4ff'; g.shadowBlur = 6 * K;
+            g.fillStyle = '#1b63c6'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.shadowBlur = 0;
+            g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y, r * 0.78, r * 0.68, 0, 0, 7); g.fill();
+            g.fillStyle = '#111'; for (const dx of [-0.3, 0.3]) { g.beginPath(); g.ellipse(x + dx * r, y, r * 0.11, r * 0.22, 0, 0, 7); g.fill(); }
+        }
     }
 
     // ---------- 一人称視点 ----------
@@ -2683,13 +2837,14 @@
                         else if (_fpvWasOn) { _fpvWasOn = false; if (_fpvNearSet) { camera.near = 0.1; let g = 75; try { g = parseFloat(localStorage.getItem('FOV')) || 75; } catch (_) {} camera.fov = g; camera.updateProjectionMatrix(); _fpvNearSet = false; } }
                         modsApplyFOV(camera);
                         modsApplyBones(scene, lp);
+                        mmFrame(scene, lp, r);
                     }
                 } catch (e) { console.error('[LOL.ex mods]', e); }
                 const res = orig.apply(this, arguments);
                 try { if (rp.stream && rp.compose && rp.canvas && r.domElement === rp.canvas) rpComposeFrame(); } catch (e) { console.error('[LOL.ex replay]', e); }
                 return res;
             };
-            rw.__lolex = true; r.render = rw;
+            rw.__lolex = true; r.__lolexOrigRender = orig; r.render = rw;
         }
         modsRenderers.add(r);
     }
@@ -2787,6 +2942,22 @@
             M.fpv = !M.fpv; modsSave();
             const cb = document.getElementById('modsFpvToggle'); if (cb) cb.checked = M.fpv;
             modsToast(`${t('modsFpv')}: ${M.fpv ? 'ON' : 'OFF'}`);
+            e.preventDefault(); e.stopImmediatePropagation();
+        } else if (e.code === 'KeyM' && e.shiftKey) {
+            // 手動で撮り直し(コースが表示されてから押す)
+            const sc = mm.scene; let ok = false;
+            if (sc) { try { ok = mmCapture(sc); if (ok) mm.shotSig = mmCountReal(sc); } catch (_) {} }
+            modsToast(`${t('modsMinimap')}: ${ok ? (M.minimap ? 'OK' : 'OK (Alt+M)') : 'NG'}`);
+            e.preventDefault(); e.stopImmediatePropagation();
+        } else if (e.code === 'KeyM') {
+            M.minimap = !M.minimap; modsSave();
+            const cb = document.getElementById('modsMinimapToggle'); if (cb) cb.checked = M.minimap;
+            modsToast(`${t('modsMinimap')}: ${M.minimap ? 'ON' : 'OFF'}`);
+            e.preventDefault(); e.stopImmediatePropagation();
+        } else if (e.code === 'KeyZ' && M.minimap) {
+            const L = [0.12, 0.2, 0.3, 0.5, 1], i = L.findIndex(v => v >= (M.mmZoom || 0.25) - 1e-6);
+            M.mmZoom = L[(i + 1) % L.length]; modsSave();
+            modsToast(`${t('modsMinimap')}: ${['x8', 'x5', 'x3', 'x2', 'ALL'][L.indexOf(M.mmZoom)]}`);
             e.preventDefault(); e.stopImmediatePropagation();
         } else if (e.code === 'KeyS') {
             rpAction(); e.preventDefault(); e.stopImmediatePropagation();
@@ -2911,6 +3082,7 @@
         const viewFs = document.createElement('fieldset');
         const vl = document.createElement('legend'); vl.innerHTML = `<i class="fas fa-eye"></i> ${t('modsViewTitle')}`; viewFs.appendChild(vl);
         viewFs.appendChild(makeToggleRow('modsFpvToggle', `<i class="fas fa-user"></i>${t('modsFpv')}<span class="lolex-hk"> (Alt+V)</span>`, M.fpv));
+        viewFs.appendChild(makeToggleRow('modsMinimapToggle', `<i class="fas fa-map"></i>${t('modsMinimap')}<span class="lolex-hk"> (Alt+M)</span>`, M.minimap));
         const vn = document.createElement('div'); vn.className = 'lolex-note'; vn.textContent = t('modsViewNote'); viewFs.appendChild(vn);
         container.appendChild(viewFs); out.push([viewFs, 'modsview']);
 
@@ -3132,6 +3304,7 @@
             el.addEventListener('change', () => { apply(el.value); modsSave(); });
         };
         bindCheck('modsFpvToggle', v => { M.fpv = v; });
+        bindCheck('modsMinimapToggle', v => { M.minimap = v; });
         bindCheck('modsFlipX', v => { M.flipX = v; });
         bindCheck('modsFlipY', v => { M.flipY = v; });
         bindRange('modsRot', v => { M.rot = v; });

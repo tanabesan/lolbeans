@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">LOL.ex - 更新履歴</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="https://tanabesan.github.io/lolbeans/file/page/favicon.png">
+    <script src="https://tanabesan.github.io/lolbeans/nav-menu.js" defer></script>
+    
+    <style>
+        :root{--p:#ff2bd6;--s:#19f4ff;--y:#ffe14d;--bg:#06040d;--card:rgba(16,11,32,.78);--line:rgba(255,43,214,.28);--tx:#e9e6f7;--sub:#9a93b8;
+            --primary-color:var(--p);--secondary-color:var(--s);--background-color:var(--bg);--card-color:var(--card);--panel-line:var(--line);--text-color-dark:var(--tx);--text-color-light:var(--tx);
+            --glow-p:0 0 6px var(--p),0 0 18px var(--p),0 0 42px rgba(255,43,214,.55);--glow-s:0 0 6px var(--s),0 0 18px var(--s),0 0 42px rgba(25,244,255,.5)}
+        *{box-sizing:border-box}html{scroll-behavior:smooth}
+        body{margin:0;font-family:'JetBrains Mono',monospace;color:var(--tx);line-height:1.75;background:var(--bg);overflow-x:hidden;
+            background-image:radial-gradient(60vw 50vh at 10% -5%,rgba(255,43,214,.28),transparent 70%),radial-gradient(50vw 50vh at 100% 20%,rgba(25,244,255,.2),transparent 70%),radial-gradient(40vw 40vh at 50% 110%,rgba(120,60,255,.22),transparent 70%);background-attachment:fixed}
+        .floor{position:fixed;left:-50%;right:-50%;bottom:0;height:55vh;z-index:-1;pointer-events:none;opacity:.5;
+            background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,rgba(25,244,255,.35) 1px,transparent 1px);background-size:60px 60px;
+            transform:perspective(500px) rotateX(62deg);transform-origin:bottom;mask-image:linear-gradient(to top,#000 10%,transparent 90%);-webkit-mask-image:linear-gradient(to top,#000 10%,transparent 90%);animation:floor 3s linear infinite}
+        @keyframes floor{to{background-position:0 60px,0 0}}
+        body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+        a{color:inherit}
+        .hero-section{padding:100px 20px 50px;text-align:center}
+        .tag{display:inline-block;font:400 .66em 'Press Start 2P',monospace;color:var(--y);border:1px solid var(--y);padding:7px 10px;margin-bottom:22px;box-shadow:0 0 10px rgba(255,225,77,.4);text-shadow:0 0 8px var(--y)}
+        .hero-section h1{font-size:clamp(2.2em,6vw,3.8em);line-height:1.1;margin:0 0 14px;font-weight:800;color:#fff;text-shadow:var(--glow-s);animation:flicker 6s infinite}
+        .hero-section p{margin:0;color:#e7c9ff;text-shadow:0 0 10px rgba(255,43,214,.6)}
+        .container{max-width:900px;margin:0 auto;padding:30px 20px 10px}
+        .footer-section{margin-top:80px;padding:44px 20px;text-align:center;border-top:1px solid var(--s);background:rgba(4,3,10,.9);box-shadow:0 -6px 30px rgba(25,244,255,.2)}
+        .footer-section .social-icons a{font-size:1.5em;margin:0 14px;color:var(--tx);transition:.2s}.footer-section .social-icons a:hover{color:var(--s);text-shadow:var(--glow-s)}
+        .footer-section p{margin-top:16px;font-size:.85em;color:var(--sub)}
+        @keyframes flicker{0%,18%,22%,25%,53%,57%,100%{text-shadow:var(--glow-s);opacity:1}20%,24%,55%{text-shadow:none;opacity:.85}}
+        @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+        .container{max-width:820px}
+        .tl{position:relative;margin:10px 0 0;padding-left:30px}
+        .tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--s),var(--p));box-shadow:0 0 10px var(--s)}
+        .rel{position:relative;background:var(--card);border:1px solid var(--line);padding:22px 24px;margin-bottom:22px;backdrop-filter:blur(4px)}
+        .rel:before{content:"";position:absolute;left:-29px;top:26px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--s);box-shadow:var(--glow-s)}
+        .rel.latest{border-color:var(--p);box-shadow:var(--glow-p)}.rel.latest:before{border-color:var(--p);background:var(--p);box-shadow:var(--glow-p)}
+        .rel h2{margin:0 0 4px;font-size:1.5em;color:#fff;text-shadow:var(--glow-s);display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+        .rel .tagx{font:400 .5em 'Press Start 2P',monospace;color:#10051a;background:var(--y);padding:5px 7px}
+        .rel .tagx.ext{background:var(--s)}
+        .rel .date{color:var(--sub);font-size:.82em;margin-bottom:10px}
+        .rel ul{margin:0;padding-left:1.2em}.rel li{margin:5px 0}.rel li::marker{color:var(--p)}
+        .rel code,.kbd{font-family:inherit;border:1px solid var(--s);border-bottom-width:3px;padding:0 6px;color:var(--s);font-size:.88em}
+        .tabs{display:flex;gap:8px;justify-content:center;margin:0 0 30px;flex-wrap:wrap}
+        .tab{font:inherit;font-weight:700;color:var(--sub);background:rgba(255,255,255,.03);border:1px solid var(--line);padding:10px 24px;cursor:pointer;transition:.2s;letter-spacing:1px}
+        .tab:hover{color:#fff;border-color:var(--s)}
+        .tab.on{color:#fff;border-color:var(--p);background:rgba(255,43,214,.12);box-shadow:var(--glow-p);text-shadow:0 0 8px var(--p)}
+        .panel{display:none}.panel.on{display:block;animation:pin .35s ease}
+        @keyframes pin{from{opacity:0;transform:translateY(10px)}}
+        .rel .tagx.lite{background:var(--p);color:#fff}
+        .group{margin:36px 0 12px;font:400 .72em 'Press Start 2P',monospace;color:var(--s);letter-spacing:2px;text-shadow:var(--glow-s)}
+        .note{color:var(--sub);font-size:.85em;text-align:center;margin-top:30px}
+    </style>
+</head>
+<body data-nav-current="about">
+<div class="floor"></div>
+
+    <header class="hero-section">
+        <div class="tag">CHANGELOG</div>
+        <h1 data-i18n="title">更新履歴</h1>
+        <p data-i18n="sub">LOL.ex と LOL.ex+ (Plus) のこれまでの更新です。</p>
+    </header>
+
+    <main class="container">
+        <div class="tabs" role="tablist">
+            <button class="tab on" data-tab="normal" role="tab" data-i18n="tabNormal">ノーマル</button>
+            <button class="tab" data-tab="lite" role="tab" data-i18n="tabLite">ライト</button>
+            <button class="tab" data-tab="plus" role="tab" data-i18n="tabPlus">プラス</button>
+        </div>
+        <div class="panel on" id="p-normal">
+            <div class="tl">
+            <article class="rel latest">
+                <h2>1.01 <span class="tagx" data-i18n="new">NEW</span></h2>
+                <div class="date">2026-12-11</div>
+                <ul>
+                    <li data-i18n="u101a">ミニマップを追加。自分の周りだけを真上から見た地図で表示し、自分の向きは扇形で示します。<code>Alt+M</code> で表示、<code>Alt+Z</code> で拡大率の切り替え、<code>Alt+Shift+M</code> で撮り直し。</li>
+                    <li data-i18n="u101b">ホーム画面とコースエディターでは、ミニマップとキー入力表示を自動で非表示にするようにしました。</li>
+                </ul>
+            </article>
+            <article class="rel">
+                <h2>1.00</h2>
+                <ul>
+                    <li data-i18n="u100a">正式版 1.00。</li>
+                    <li data-i18n="u100b">BGMプレイヤーに、履歴・お気に入り(★)・セットのライブラリを追加。</li>
+                    <li data-i18n="u100c">軽量版(Lite)にも 1.00 までの変更を取り込みました。</li>
+                </ul>
+            </article>
+        </div>
+        </div>
+        <div class="panel" id="p-lite">
+            <div class="tl">
+            <article class="rel latest">
+                <h2>1.00 <span class="tagx lite">LITE</span></h2>
+                <ul>
+                    <li data-i18n="l100a">標準版 1.00 までの変更を取り込んだ、軽量版の 1.00。</li>
+                    <li data-i18n="l100b">標準版 1.01 のミニマップは、軽さを優先して入れていません。</li>
+                </ul>
+            </article>
+        </div>
+        </div>
+        <div class="panel" id="p-plus">
+            <div class="tl">
+            <article class="rel latest">
+                <h2>1.0.3 <span class="tagx ext">PLUS</span></h2>
+                <ul>
+                    <li data-i18n="e103a">標準版 1.01 の機能(ミニマップなど)を取り込みました。</li>
+                </ul>
+            </article>
+            <article class="rel">
+                <h2>1.0.2 <span class="tagx ext">PLUS</span></h2>
+                <ul>
+                    <li data-i18n="e102a">ポップアップと設定画面を、サイトと同じネオンのデザインに刷新。</li>
+                </ul>
+            </article>
+            <article class="rel">
+                <h2>1.0.1 <span class="tagx ext">PLUS</span></h2>
+                <ul>
+                    <li data-i18n="e101a">拡張機能側のBGM再生中の表示(状態・サムネイル)に関する不具合を修正。</li>
+                </ul>
+            </article>
+            <article class="rel">
+                <h2>1.0.0 <span class="tagx ext">PLUS</span></h2>
+                <ul>
+                    <li data-i18n="e100a">Chrome ウェブストアで公開。タブ音声つき録画、世界記録(WR)の通知、ツールバーのポップアップ、拡張機能側のBGMプレイヤー、ショートカットなど。</li>
+                </ul>
+            </article>
+        </div>
+        </div>
+        <p class="note" data-i18n="note">過去の版の細かい変更は、ここには載せていません。</p>
+    </main>
+
+    <script>
+        const translations = {
+            ja: {
+                mainPage: "メインページ", community: "コミュ一覧", fileLibrary: "ファイルライブラリ", faq: "よくある質問", contact: "お問い合わせ", about: "更新履歴",
+                title: "更新履歴", sub: "LOL.ex と LOL.ex+ (Plus) のこれまでの更新です。", "new": "NEW",
+                u101a: "ミニマップを追加。自分の周りだけを真上から見た地図で表示し、自分の向きは扇形で示します。<code>Alt+M</code> で表示、<code>Alt+Z</code> で拡大率の切り替え、<code>Alt+Shift+M</code> で撮り直し。",
+                u101b: "ホーム画面とコースエディターでは、ミニマップとキー入力表示を自動で非表示にするようにしました。",
+                u100a: "正式版 1.00。", u100b: "BGMプレイヤーに、履歴・お気に入り(★)・セットのライブラリを追加。", u100c: "軽量版(Lite)にも 1.00 までの変更を取り込みました。",
+                e103a: "標準版 1.01 の機能(ミニマップなど)を取り込みました。",
+                e102a: "ポップアップと設定画面を、サイトと同じネオンのデザインに刷新。",
+                e101a: "拡張機能側のBGM再生中の表示(状態・サムネイル)に関する不具合を修正。",
+                e100a: "Chrome ウェブストアで公開。タブ音声つき録画、世界記録(WR)の通知、ツールバーのポップアップ、拡張機能側のBGMプレイヤー、ショートカットなど。",
+                tabNormal: "ノーマル", tabLite: "ライト", tabPlus: "プラス",
+                l100a: "標準版 1.00 までの変更を取り込んだ、軽量版の 1.00。", l100b: "標準版 1.01 のミニマップは、軽さを優先して入れていません。",
+                note: "過去の版の細かい変更は、ここには載せていません。"
+            },
+            en: {
+                mainPage: "Main Page", community: "Community List", fileLibrary: "File Library", faq: "FAQ", contact: "Contact", about: "Changelog",
+                title: "Changelog", sub: "Updates to LOL.ex and LOL.ex+ (Plus) so far.", "new": "NEW",
+                u101a: "Added a minimap: a top-down map of just your surroundings, with a cone showing where you face. <code>Alt+M</code> toggles it, <code>Alt+Z</code> changes the zoom, <code>Alt+Shift+M</code> re-captures it.",
+                u101b: "The minimap and the key display are now hidden automatically on the home screen and in the course editor.",
+                u100a: "Official release 1.00.", u100b: "Added a library to the BGM player: history, favorites (★) and sets.", u100c: "Lite now includes the changes up to 1.00.",
+                e103a: "Includes the features of the standard version 1.01 (such as the minimap).",
+                e102a: "Redesigned the popup and options page in the same neon style as the site.",
+                e101a: "Fixed a bug in how the extension's own BGM playback status and thumbnail were shown.",
+                e100a: "Released on the Chrome Web Store: recording with tab audio, world record (WR) notifications, a toolbar popup, the extension's own BGM player, shortcuts and more.",
+                tabNormal: "Normal", tabLite: "Lite", tabPlus: "Plus",
+                l100a: "Lite 1.00, which includes the changes up to the standard 1.00.", l100b: "The minimap in standard 1.01 is not included in Lite, to keep it light.",
+                note: "Detailed changes of earlier versions are not listed here."
+            }
+        };
+        const getNavLang = () => { try { return localStorage.getItem('lolbeans-lang') === 'en' ? 'en' : 'ja'; } catch (e) { return 'ja'; } };
+        window.setLang = (l) => applyLanguage(l === 'en' ? 'en' : 'ja');
+        const applyLanguage = (lang) => {
+            const d = translations[lang];
+            document.documentElement.lang = lang;
+            document.title = `LOL.ex - ${d.about}`;
+            document.querySelectorAll('[data-i18n]').forEach((e) => { const v = d[e.dataset.i18n]; if (v != null) e.innerHTML = v; });
+        };
+        const showTab = (id) => {
+            if (!document.getElementById('p-' + id)) id = 'normal';
+            document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === id));
+            document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === 'p-' + id));
+            try { history.replaceState(null, '', '#' + id); } catch (e) {}
+        };
+        document.addEventListener('DOMContentLoaded', () => {
+            applyLanguage(getNavLang());
+            document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+            showTab(location.hash.slice(1));   // about.html#plus のように直接開ける
+        });
+    </script>
+</body>
+
+</html>

@@ -75,7 +75,20 @@
         <div class="panel on" id="p-normal">
             <div class="tl">
             <article class="rel latest">
-                <h2>1.01 <span class="tagx" data-i18n="new">NEW</span></h2>
+                <h2>1.02 <span class="tagx" data-i18n="new">NEW</span></h2>
+                <div class="date">2026-12-15</div>
+                <ul>
+                    <li data-i18n="u102a">ペット機能を追加しました。設定でオンにすると画面の下を歩き回り、一緒にプレイした時間で6段階に進化します(最終進化は1000時間)。タップで反応し、名前も付けられます。</li>
+                    <li data-i18n="u102b">プロフィール画面に、全コースの合計タイムと、XPから割り出した総プレイ時間を自動で表示するようにしました(ボタン操作は不要)。</li>
+                    <li data-i18n="u102c">保存するベストタイム一覧の画像を、ゲーム内のStats画面に近いシンプルなデザインに変更しました(レベル・勝利数・合計タイム・プレイ時間つき)。</li>
+                    <li data-i18n="u102d">ミニマップとキー入力表示を、設定画面・プロフィール・スキン変更画面でも非表示にしました。</li>
+                    <li data-i18n="u101c">背景に、端末の写真をファイルから追加できるようにしました(長辺1920pxに縮小して保存)。</li>
+                    <li data-i18n="u101e">ロビーの背景を、川が流れて木漏れ日が差す、動く森のドット絵(カエル・蝶・トンボ・跳ねる魚など)にする設定を追加しました(初期はオフ)。背景をタップすると、場所に応じて反応します(川は波紋、地面は花が咲く、コマドリは飛ぶ、木は葉が降るなど)。</li>
+                    <li data-i18n="u101d">ページを開くたびに背景を切り替える設定を追加しました(初期はオン。設定でオフにできます)。</li>
+                </ul>
+            </article>
+            <article class="rel">
+                <h2>1.01</h2>
                 <div class="date">2026-12-11</div>
                 <ul>
                     <li data-i18n="u101a">ミニマップを追加。自分の周りだけを真上から見た地図で表示し、自分の向きは扇形で示します。<code>Alt+M</code> で表示、<code>Alt+Z</code> で拡大率の切り替え、<code>Alt+Shift+M</code> で撮り直し。</li>
@@ -95,10 +108,19 @@
         <div class="panel" id="p-lite">
             <div class="tl">
             <article class="rel latest">
+                <h2>1.01 <span class="tagx lite">LITE</span></h2>
+                <div class="date">2026-12-15</div>
+                <ul>
+                    <li data-i18n="l101a">プロフィール画面に、全コースの合計タイムと総プレイ時間を自動で表示するようにしました。</li>
+                    <li data-i18n="l101b">保存するベストタイム一覧の画像を、新しいデザインに変更しました。</li>
+                    <li data-i18n="l101c">キー入力表示を、設定画面・プロフィール・スキン変更画面などでは非表示にしました。</li>
+                </ul>
+            </article>
+            <article class="rel">
                 <h2>1.00 <span class="tagx lite">LITE</span></h2>
                 <ul>
                     <li data-i18n="l100a">標準版 1.00 までの変更を取り込んだ、軽量版の 1.00。</li>
-                    <li data-i18n="l100b">標準版 1.01 のミニマップは、軽さを優先して入れていません。</li>
+                    <li data-i18n="l100b">標準版 1.01 以降のミニマップ・背景の写真・森・ペットは、軽さを優先して入れていません。</li>
                 </ul>
             </article>
         </div>
@@ -106,9 +128,18 @@
         <div class="panel" id="p-plus">
             <div class="tl">
             <article class="rel latest">
+                <h2>1.0.4 <span class="tagx ext">PLUS</span></h2>
+                <div class="date">2026-12-15</div>
+                <ul>
+                    <li data-i18n="e104a">標準版 1.02 の機能(ペット、プロフィールの合計タイム・プレイ時間の自動表示、保存画像の新デザイン、背景の写真追加、ロビーの森など)を取り込みました。</li>
+                    <li data-i18n="e104b">設定画面の「最新のアップデート」欄を、最新版の内容だけの表示にしました。</li>
+                </ul>
+            </article>
+            <article class="rel">
                 <h2>1.0.3 <span class="tagx ext">PLUS</span></h2>
                 <ul>
                     <li data-i18n="e103a">標準版 1.01 の機能(ミニマップなど)を取り込みました。</li>
+                    <li data-i18n="e103b">ポップアップと設定画面の背景に、川の流れる森のドット絵を出せるようにしました(初期はオフ。ポップアップの設定から。背景をタップすると反応します)。</li>
                 </ul>
             </article>
             <article class="rel">
@@ -141,8 +172,21 @@
                 title: "更新履歴", sub: "LOL.ex と LOL.ex+ (Plus) のこれまでの更新です。", "new": "NEW",
                 u101a: "ミニマップを追加。自分の周りだけを真上から見た地図で表示し、自分の向きは扇形で示します。<code>Alt+M</code> で表示、<code>Alt+Z</code> で拡大率の切り替え、<code>Alt+Shift+M</code> で撮り直し。",
                 u101b: "ホーム画面とコースエディターでは、ミニマップとキー入力表示を自動で非表示にするようにしました。",
+                u101c: "背景に、端末の写真をファイルから追加できるようにしました(長辺1920pxに縮小して保存)。",
+                u101d: "ページを開くたびに背景を切り替える設定を追加しました(初期はオン。設定でオフにできます)。",
+                u101e: "ロビーの背景を、川が流れて木漏れ日が差す、動く森のドット絵(カエル・蝶・トンボ・跳ねる魚など)にする設定を追加しました(初期はオフ)。背景をタップすると、場所に応じて反応します(川は波紋、地面は花が咲く、コマドリは飛ぶ、木は葉が降るなど)。",
                 u100a: "正式版 1.00。", u100b: "BGMプレイヤーに、履歴・お気に入り(★)・セットのライブラリを追加。", u100c: "軽量版(Lite)にも 1.00 までの変更を取り込みました。",
+                u102a: "ペット機能を追加しました。設定でオンにすると画面の下を歩き回り、一緒にプレイした時間で6段階に進化します(最終進化は1000時間)。タップで反応し、名前も付けられます。",
+                u102b: "プロフィール画面に、全コースの合計タイムと、XPから割り出した総プレイ時間を自動で表示するようにしました(ボタン操作は不要)。",
+                u102c: "保存するベストタイム一覧の画像を、ゲーム内のStats画面に近いシンプルなデザインに変更しました(レベル・勝利数・合計タイム・プレイ時間つき)。",
+                u102d: "ミニマップとキー入力表示を、設定画面・プロフィール・スキン変更画面でも非表示にしました。",
+                l101a: "プロフィール画面に、全コースの合計タイムと総プレイ時間を自動で表示するようにしました。",
+                l101b: "保存するベストタイム一覧の画像を、新しいデザインに変更しました。",
+                l101c: "キー入力表示を、設定画面・プロフィール・スキン変更画面などでは非表示にしました。",
+                e104a: "標準版 1.02 の機能(ペット、プロフィールの合計タイム・プレイ時間の自動表示、保存画像の新デザイン、背景の写真追加、ロビーの森など)を取り込みました。",
+                e104b: "設定画面の「最新のアップデート」欄を、最新版の内容だけの表示にしました。",
                 e103a: "標準版 1.01 の機能(ミニマップなど)を取り込みました。",
+                e103b: "ポップアップと設定画面の背景に、川の流れる森のドット絵を出せるようにしました(初期はオフ。ポップアップの設定から。背景をタップすると反応します)。",
                 e102a: "ポップアップと設定画面を、サイトと同じネオンのデザインに刷新。",
                 e101a: "拡張機能側のBGM再生中の表示(状態・サムネイル)に関する不具合を修正。",
                 e100a: "Chrome ウェブストアで公開。タブ音声つき録画、世界記録(WR)の通知、ツールバーのポップアップ、拡張機能側のBGMプレイヤー、ショートカットなど。",
@@ -155,13 +199,26 @@
                 title: "Changelog", sub: "Updates to LOL.ex and LOL.ex+ (Plus) so far.", "new": "NEW",
                 u101a: "Added a minimap: a top-down map of just your surroundings, with a cone showing where you face. <code>Alt+M</code> toggles it, <code>Alt+Z</code> changes the zoom, <code>Alt+Shift+M</code> re-captures it.",
                 u101b: "The minimap and the key display are now hidden automatically on the home screen and in the course editor.",
+                u101c: "You can now add photos from your device as backgrounds (saved downsized to 1920px on the long side).",
+                u101d: "Added a setting to change the background on every page load (on by default; can be turned off in settings).",
+                u101e: "Added an option to use an animated pixel-art forest with a river and dappled sunlight (a frog, butterflies, a dragonfly, jumping fish and more) as the lobby background (off by default). Tapping the background reacts depending on where you tap: ripples on the river, flowers on the ground, the robin flies off, leaves fall from the trees.",
                 u100a: "Official release 1.00.", u100b: "Added a library to the BGM player: history, favorites (★) and sets.", u100c: "Lite now includes the changes up to 1.00.",
+                u102a: "Added a pet. Turn it on in settings and it wanders along the bottom of the screen, evolving through 6 stages as you play together (final form at 1000 hours). Tap it to interact and give it a name.",
+                u102b: "The profile screen now automatically shows your total best time across all courses and your total play time estimated from XP (no button needed).",
+                u102c: "The saved best-times image has a simpler design close to the in-game Stats screen (with level, wins, total time and play time).",
+                u102d: "The minimap and key display are now also hidden on the settings, profile and skin screens.",
+                l101a: "The profile screen now shows your total best time and play time automatically.",
+                l101b: "The saved best-times image has a new design.",
+                l101c: "The key display is now hidden on the settings, profile and skin screens.",
+                e104a: "Includes the features of the standard version 1.02 (the pet, automatic total time and play time on the profile, the new saved image, background photos, the lobby forest and more).",
+                e104b: "The \"Latest updates\" section in settings now shows only the newest version.",
                 e103a: "Includes the features of the standard version 1.01 (such as the minimap).",
+                e103b: "Added an optional animated pixel-art forest with a river behind the popup and options page (off by default; turn it on in the popup settings). Tap the background to interact with it.",
                 e102a: "Redesigned the popup and options page in the same neon style as the site.",
                 e101a: "Fixed a bug in how the extension's own BGM playback status and thumbnail were shown.",
                 e100a: "Released on the Chrome Web Store: recording with tab audio, world record (WR) notifications, a toolbar popup, the extension's own BGM player, shortcuts and more.",
                 tabNormal: "Normal", tabLite: "Lite", tabPlus: "Plus",
-                l100a: "Lite 1.00, which includes the changes up to the standard 1.00.", l100b: "The minimap in standard 1.01 is not included in Lite, to keep it light.",
+                l100a: "Lite 1.00, which includes the changes up to the standard 1.00.", l100b: "The minimap, background photos, forest and pet of standard 1.01 and later are not included in Lite, to keep it light.",
                 note: "Detailed changes of earlier versions are not listed here."
             }
         };

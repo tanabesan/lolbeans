@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         LOL.ex ver1.01
+// @name         LOL.ex ver1.02
 // @namespace    http://tampermonkey.net/
-// @version      1.01
+// @version      1.02
 // @description  LOLBeans extension
 // @author       ユウキ / Yuki
 // @match        https://lolbeans.io/*
@@ -20,7 +20,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '1.01';
+    const SCRIPT_VERSION = '1.02';
 
     const STORAGE = {
         VIDEO:          'yt-videoId',
@@ -28,6 +28,8 @@
         TIME:           'yt-last-time',
         BACKGROUND:     'customBackgroundUrl',
         BG_LIST:        'customBackgroundList',
+        BG_RANDOM:      'lolex-bg-random-each',
+        BG_FOREST:      'lolex-bg-forest',
         IS_VISIBLE:     'yt-is-visible',
         LOOP:           'yt-loop',
         SHUFFLE:        'yt-shuffle',
@@ -128,7 +130,7 @@
             tabTitle:            `LOL.ex v${SCRIPT_VERSION}`,
             discordInvite:       'Discordサーバーに参加する',
             latestUpdates:       '最新アップデート情報',
-            updateInfo:          '・簡易メニューを追加しました(PC: Alt+Q / スマホ: 画面右端から左へスワイプ)。<br>・YouTube BGMプレイヤーの機能自体をオフにできるようにしました。<br>・スマホでも使いやすいように、設定画面とプレイヤーの表示を調整しました。<br>・常に保存がオフのとき、録画の開始と停止保存を手動でできるようにしました。<br>・一人称視点は固定設定のON/OFFのみになりました(FOV変更は廃止)。<br>・設定画面をカード形式に刷新し、カテゴリ別のタブに整理しました。<br>・ベストタイム計算とサムネイル付きタイム一覧のPNG保存に対応しています。',
+            updateInfo:          '・ペット機能を追加しました(設定でオン。一緒にプレイした時間で進化します)。<br>・プロフィール画面に、全コースの合計タイムとプレイ時間を自動表示するようにしました。<br>・保存するタイム一覧の画像を、見やすいデザインに変更しました。<br>・ホーム画面の背景に、自分の写真をファイルから追加できるようにしました。<br>・ページを開くたびに背景を変える設定を追加しました。<br>・ロビーの背景を、川の流れる森(タップで反応)にできるようにしました。<br>・ミニマップを追加しました(Alt+Mで表示切替、Alt+Zで拡大縮小)。<br>・設定画面やスキン画面では、ミニマップと入力表示を隠すようにしました。',
             language:            '言語',
             airMoveAutoSwitch:   'Air Move 自動切り替え全体制御',
             enableAutoSwitch:    'Air Move 自動切り替え機能を有効化',
@@ -143,6 +145,10 @@
             apply:               'リストからランダムに適用',
             resetToDefault:      'デフォルトのリストに戻す',
             shuffleBackground:   'ランダム背景を適用 (シャッフル)',
+            addFile:             'ファイルから追加',
+            bgForest:            'ロビーの背景を、川の流れる森(動くドット絵・タップで反応)にする',
+            bgRandomEach:        'ページを開くたびに背景を変える',
+            photoLabel:          '写真',
             resetColors:         'カラーをデフォルトに戻す',
             resetColorConfirm:   'UIカラー設定をデフォルトの紫・シアンに戻します。よろしいですか？',
             backgroundNote:      '「リストを編集」で管理されている画像がランダムに適用されます。',
@@ -181,6 +187,10 @@
             bestTimesTotal:      '合計タイム',
             bestTimesLoading:    '取得中...',
             bestTimesError:      '取得エラー',
+            playtimeBtn:         '総プレイ時間を推定',
+            playtimeResult:      'プレイ時間 {h}時間',
+            playtimeNoXp:        'XPが見つかりません。XPを入力してください',
+            playtimePrompt:      '現在のXPを入力してください',
             bestTimesNoSession:  'sessionID不明',
             bestTimesSaving:     '生成中...',
             bestTimesNote:       'APIからベストタイムを取得して合計を計算します。同名コースは最速タイムのみ使用。',
@@ -259,7 +269,7 @@
             tabTitle:            `LOL.ex v${SCRIPT_VERSION}`,
             discordInvite:       'Join Discord Server',
             latestUpdates:       'Latest Updates',
-            updateInfo:          '・Added a quick menu (PC: Alt+Q / mobile: swipe left from the right screen edge).<br>・The YouTube BGM player can now be turned off entirely.<br>・Settings and the player were adjusted to work better on phones.<br>・With always-on replay off, you can start and stop-save a recording manually.<br>・First-person view is now a fixed ON/OFF setting (FOV option removed).<br>・Settings were redesigned as cards and organized into category tabs.<br>・Best time calculator and PNG export of the time list with thumbnails are supported.',
+            updateInfo:          '・Added a pet that evolves as you play (turn it on in settings).<br>・The profile screen now shows your total best time and play time automatically.<br>・The saved best-times image has a new, cleaner design.<br>・You can add your own photos from files as the home background.<br>・Added an option to change the background on every page load.<br>・The lobby background can now be a pixel forest with a river (reacts to taps).<br>・Added a minimap (Alt+M to toggle, Alt+Z to zoom).<br>・The minimap and key display are now hidden on the settings and skin screens.',
             language:            'Language',
             airMoveAutoSwitch:   'Air Move Auto Switch Control',
             enableAutoSwitch:    'Enable Air Move Auto Switch',
@@ -274,6 +284,10 @@
             apply:               'Apply Random from List',
             resetToDefault:      'Reset List to Default',
             shuffleBackground:   'Apply Random Background (Shuffle)',
+            addFile:             'Add from file',
+            bgForest:            'Use an animated pixel forest with a river as the lobby background',
+            bgRandomEach:        'Change the background on every page load',
+            photoLabel:          'Photo',
             resetColors:         'Reset Colors to Default',
             resetColorConfirm:   'Are you sure you want to reset UI colors to default?',
             backgroundNote:      'A random image from the managed list will be applied.',
@@ -309,9 +323,13 @@
             bestTimes:           'Best Times',
             bestTimesCalc:       'Calc Times',
             bestTimesSave:       'Save',
-            bestTimesTotal:      'Total',
+            bestTimesTotal:      'Total time',
             bestTimesLoading:    'Loading...',
             bestTimesError:      'Fetch Error',
+            playtimeBtn:         'Estimate play time',
+            playtimeResult:      'Play time {h} h',
+            playtimeNoXp:        'XP not found. Please enter your XP',
+            playtimePrompt:      'Enter your current XP',
             bestTimesNoSession:  'Session not found',
             bestTimesSaving:     'Generating...',
             bestTimesNote:       'Fetches best times from API. For duplicate courses, only the fastest time is used.',
@@ -740,16 +758,240 @@
         return urls.length > 0 ? urls : [...DEFAULT.BG_URLS];
     }
 
-    function applyCustomBackground(forceRandom = false) {
+    // ---- 自分の写真(ファイル選択)は IndexedDB に保存し、リストには 'idb:<id>' という印だけを入れる ----
+    const bgDb = () => new Promise((res, rej) => {
+        const rq = indexedDB.open('lolex-bg', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('imgs');
+        rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    });
+    const bgTx = async (mode, fn) => { const db = await bgDb(); return new Promise((res, rej) => { const tx = db.transaction('imgs', mode), r = fn(tx.objectStore('imgs')); tx.oncomplete = () => { db.close(); res(r && r.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; }); };
+    const bgPut = (id, blob) => bgTx('readwrite', st => st.put(blob, id));
+    const bgGet = (id) => bgTx('readonly', st => st.get(id));
+    const bgDel = (id) => bgTx('readwrite', st => st.delete(id));
+    const _bgBlobUrls = new Map();
+    async function bgResolve(url) {
+        if (!url || !url.startsWith('idb:')) return url;
+        const id = url.slice(4);
+        if (_bgBlobUrls.has(id)) return _bgBlobUrls.get(id);
+        const blob = await bgGet(id); if (!blob) return null;
+        const u = URL.createObjectURL(blob); _bgBlobUrls.set(id, u); return u;
+    }
+    // 選んだ写真を長辺1920px以内のJPEGに縮小して保存し、リストに加える
+    async function bgAddFiles(files) {
+        const cur = localStorage.getItem(STORAGE.BG_LIST) ? getBackgroundList() : [...DEFAULT.BG_URLS];
+        let added = 0;
+        for (const f of files) {
+            if (!f.type.startsWith('image/')) continue;
+            try {
+                const bmp = await createImageBitmap(f), k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+                const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+                cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+                const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88));
+                const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+                await bgPut(id, blob); cur.push('idb:' + id); added++;
+            } catch (e) { console.warn('[LOL.ex] 画像を追加できませんでした', f.name, e); }
+        }
+        if (added) localStorage.setItem(STORAGE.BG_LIST, cur.join('\n'));
+        return added;
+    }
+    async function bgCleanup() {   // リストにない写真を消す
+        try {
+            const keep = new Set(getBackgroundList().filter(u => u.startsWith('idb:')).map(u => u.slice(4)));
+            const db = await bgDb();
+            const keys = await new Promise(r => { const q = db.transaction('imgs').objectStore('imgs').getAllKeys(); q.onsuccess = () => r(q.result); q.onerror = () => r([]); });
+            db.close();
+            for (const k of keys) if (!keep.has(k)) { await bgDel(k); const u = _bgBlobUrls.get(k); if (u) { URL.revokeObjectURL(u); _bgBlobUrls.delete(k); } }
+        } catch (_) {}
+    }
+    const bgRandomEach = () => getStoredBool(STORAGE.BG_RANDOM, true);
+
+
+    // ---------- ロビーの背景: 動く森のドット絵(画像の背景の上に重ねる) ----------
+    function lolexForestBuild(cv, W) {
+        const H = 180, HZ = 96, SC = W / 320, OX = W - 320; cv.width = W; cv.height = H; const g = cv.getContext('2d');
+        let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, ri = (a, b) => a + ((rnd() * (b - a + 1)) | 0);
+        const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+        const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+        const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+        const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+        const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+        const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w || 1, h || 1); };
+        const FOG = hex('#7fb89a'), hazy = (h, t) => rgb(mix(hex(h), FOG, t));
+        const blob = (c, cx, cy, r, col) => { c.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const hw = Math.floor(Math.sqrt(r * r - dy * dy + .5)); c.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); } };
+        // 川の形: 奥(HZ)で細く、手前で広く、ゆるく蛇行
+        const rc = (y) => { const u = Math.max(0, (y - HZ) / (H - HZ)); return W * .5 + Math.sin(u * 3.2 + .4) * W * .17 * u + W * .02; };
+        const rw = (y) => { const u = Math.max(0, (y - HZ) / (H - HZ)); return 3 + Math.pow(u, 1.2) * W * .3; };
+        const worldC = mk(), wg = worldC.getContext('2d');
+        // ---- 奥の霧がかった明るさ ----
+        const st = [hex('#07170f'), hex('#0f2e22'), hex('#1f5a44'), hex('#5ea583'), hex('#b6dcae')];
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = Math.min(1, y / (HZ + 4)) * (st.length - 1), i = Math.min(st.length - 2, Math.floor(t)), f = t - i; wg.fillStyle = rgb(st[f * 16 > bayer[y & 3][x & 3] ? i + 1 : i]); wg.fillRect(x, y, 1, 1); }
+        // 木の間から見える明るい奥
+        [[.5 * W + 12, HZ - 14, 46, .10], [.5 * W + 12, HZ - 14, 30, .12], [.5 * W + 12, HZ - 14, 16, .18]].forEach(([cx, cy, r, a]) => { wg.fillStyle = `rgba(250,250,200,${a})`; for (let dy = -r; dy <= r; dy++) { const hw = Math.floor(Math.sqrt(r * r - dy * dy)); wg.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); } });
+        // ---- 遠い幹 ----
+        for (let x = -4; x < W + 4; x += ri(7, 13)) { const w = ri(2, 4), h = ri(0, 14); wg.fillStyle = hazy('#16402f', .5); wg.fillRect(x, h, w, HZ + 8 - h); wg.fillStyle = hazy('#2a6a4a', .5); wg.fillRect(x, h, 1, HZ + 8 - h); }
+        // ---- 天井の葉(光の入る隙間を3か所あける) ----
+        const gaps = [W * .22, W * .5, W * .76].map((x) => x + ri(-10, 10));
+        for (let x = -12; x < W + 12; x += 6) { if (gaps.some((gx) => Math.abs(gx - x) < 11)) continue; const y = ri(-6, 16), r = ri(8, 14); blob(wg, x, y, r, '#081c12'); blob(wg, x - 1, y - 1, r - 2, '#10331f'); blob(wg, x - 3, y - 3, Math.max(2, r - 7), '#1e5a30'); }
+        gaps.forEach((gx) => { blob(wg, gx, 4, 13, '#8fcf8a'); blob(wg, gx, 3, 9, '#d6f0a0'); blob(wg, gx, 2, 5, '#fffbd8'); });
+        // ---- 中くらいの幹 ----
+        const trunk = (c, x0, w, y0, y1, dark) => { for (let y = y0; y < y1; y++) for (let i = 0; i < w; i++) { const ln = (i * 5 + y * .15) % 5; c.fillStyle = i === 0 ? (dark ? '#2c2a1c' : '#4a3a24') : i >= w - 2 ? '#07120c' : ln < 1.2 ? '#0e1b12' : ln > 3.8 ? (dark ? '#2e3a22' : '#3d3a22') : (dark ? '#16241a' : '#241f14'); c.fillRect(x0 + i, y, 1, 1); if (rnd() < .012) { c.fillStyle = '#3f7a3c'; c.fillRect(x0 + i, y, 2, 1); } } };
+        for (let i = 0; i < 9; i++) { const x = ri(0, W), w = ri(4, 8); trunk(wg, x, w, ri(0, 8), HZ + 16, true); }
+        // ---- 地面 ----
+        const g1 = hex('#245428'), g2 = hex('#0f2a19');
+        for (let y = HZ + 4; y < H; y++) for (let x = 0; x < W; x++) { const t = (y - HZ - 4) / (H - HZ - 4); wg.fillStyle = rgb(t * 14 > bayer[y & 3][x & 3] ? g2 : g1); wg.fillRect(x, y, 1, 1); }
+        for (let i = 0; i < 180 * SC; i++) { const x = ri(0, W), y = ri(HZ + 6, H - 1); wg.fillStyle = rnd() < .5 ? '#3f8a3c' : '#16401f'; wg.fillRect(x, y, 1, 2); }
+        // ---- 川 ----
+        for (let y = HZ; y < H; y++) { const c = rc(y), hw = rw(y), u = (y - HZ) / (H - HZ);
+            for (let x = Math.floor(c - hw); x <= c + hw; x++) { const e = Math.abs(x - c) / hw, k = Math.max(0, Math.min(1, u * 1.1 + (e - .5) * .25)); const base = mix(hex('#0b2f3a'), hex('#2f8f93'), k); wg.fillStyle = rgb(((x * 3 + y) % 7 === 0) ? mix(base, [10, 30, 40], .35) : base); wg.fillRect(x, y, 1, 1); }
+            wg.fillStyle = '#04110b'; wg.fillRect(Math.floor(c - hw) - 1, y, 1, 1); wg.fillRect(Math.floor(c + hw) + 1, y, 1, 1);
+            wg.fillStyle = '#4f8f56'; if (y % 2 === 0) { wg.fillRect(Math.floor(c - hw) - 2, y, 1, 1); wg.fillRect(Math.floor(c + hw) + 2, y, 1, 1); } }
+        for (let x = -6; x < W + 6; x += 5) { const y = HZ + ri(0, 5); if (Math.abs(x - rc(y)) < rw(y) + 3) continue; const r = ri(3, 6); blob(wg, x, y, r, '#0c2a16'); blob(wg, x - 1, y - 1, r - 1, '#17492a'); blob(wg, x - 2, y - 2, Math.max(1, r - 3), '#2c7a3c'); }
+        // 岸のシダ・草
+        for (let i = 0; i < 70 * Math.max(.6, SC); i++) { const y = ri(HZ + 8, H - 1), side = rnd() < .5 ? -1 : 1, x = Math.round(rc(y) + side * (rw(y) + ri(2, 26))); const L = ri(3, 6) + ((y - HZ) / 25 | 0); for (let k = 0; k < L; k++) { wg.fillStyle = k % 2 ? '#3f9a46' : '#235f2c'; wg.fillRect(x + side * k, y - Math.round(k * .8 + Math.sin(k) * .6), 1, 1); wg.fillRect(x - side * k, y - Math.round(k * .8), 1, 1); } }
+        // 石
+        const stones = []; for (let i = 0; i < 13; i++) { const y = ri(HZ + 14, H - 8), side = [-1, 1, 0][i % 3], f = side === 0 ? (rnd() - .5) * 1.0 : side * (.78 + rnd() * .3), x = Math.round(rc(y) + f * rw(y)), r = 2 + Math.round(((y - HZ) / (H - HZ)) * 4); stones.push({ x, y, r, mid: side === 0 }); blob(wg, x, y, r, '#26352f'); blob(wg, x - 1, y - 1, Math.max(1, r - 1), '#4c6a5f'); wg.fillStyle = '#9ec2b0'; wg.fillRect(x - 1, y - r + 1, Math.max(1, r - 1), 1); if (r > 3) { wg.fillStyle = '#3f8a3c'; wg.fillRect(x - r + 1, y - r + 2, 2, 1); } }
+        // 倒木(左岸)
+        for (let x = 0; x < 58 * Math.max(.6, SC); x++) { const y = H - 26 + Math.round(x * .08), th = 7 - Math.round(x * .03); wg.fillStyle = '#2a1b10'; wg.fillRect(x, y, 1, th); wg.fillStyle = '#4a3320'; wg.fillRect(x, y, 1, 2); if (x % 9 === 0) { wg.fillStyle = '#3f8a3c'; wg.fillRect(x, y - 1, 3, 1); } }
+        // ---- 手前(大きな幹と葉) ----
+        const fgC = mk(), fg = fgC.getContext('2d');
+        trunk(fg, -4, 26, 0, H, false); trunk(fg, W - 24, 26, 0, H, false);
+        for (let y = 0; y < H; y += 9) { fg.fillStyle = '#3f8a3c'; fg.fillRect(ri(0, 22), y, ri(2, 5), 2); fg.fillRect(W - ri(2, 24), y + 4, ri(2, 5), 2); }
+        for (let x = W - 70; x < W - 20; x++) { const t = (x - (W - 70)) / 50, y = 56 + Math.round(Math.sin(x * .08) * 1.2 - (1 - t) * 2), th = Math.round(2 + t * 3); fg.fillStyle = '#1a140c'; fg.fillRect(x, y, 1, th); fg.fillStyle = '#3d2c1a'; fg.fillRect(x, y, 1, 1); }
+        [[258, 56, 5], [246, 58, 4], [270, 54, 4]].forEach(([x0, y, r]) => { const x = x0 + OX; blob(fg, x, y, r, '#0b2a16'); blob(fg, x - 1, y - 1, r - 1, '#17492a'); blob(fg, x - 2, y - 2, Math.max(1, r - 3), '#2f7a3c'); });
+        const canopy = (x, y, r) => { blob(fg, x, y, r, '#05140c'); blob(fg, x - 1, y - 1, r - 2, '#0c2d19'); blob(fg, x - 3, y - 3, Math.max(2, r - 6), '#1a5230'); };
+        for (let x = -10; x < W + 10; x += 9) { if (gaps.some((gx) => Math.abs(gx - x) < 12)) continue; canopy(x, ri(-8, 4), ri(11, 15)); }
+        for (let i = 0; i < Math.round(22 * Math.max(.5, SC)); i++) canopy(ri(0, Math.round(W * .26)), ri(0, 50), ri(8, 14));
+        for (let i = 0; i < Math.round(22 * Math.max(.5, SC)); i++) canopy(ri(W - 80, W), ri(0, 46), ri(8, 14));
+        for (let i = 0; i < 16; i++) { const x = ri(0, W), y = ri(14, 30); if (gaps.some((gx) => Math.abs(gx - x) < 12)) continue; for (let k = 0; k < ri(5, 14); k++) { fg.fillStyle = k % 3 ? '#1f6a34' : '#2f8a42'; fg.fillRect(x, y + k, 1, 1); } }   // つる
+        for (let i = 0; i < 26 * Math.max(.6, SC); i++) { const left = rnd() < .5, x = left ? ri(0, 60) : W - ri(0, 60), y = ri(H - 22, H - 1), L = ri(4, 9); for (let k = 0; k < L; k++) { fg.fillStyle = k % 2 ? '#2f8a3c' : '#17481f'; fg.fillRect(x + (left ? k : -k), y - Math.round(k * .7), 1, 1); fg.fillRect(x + (left ? -k * .6 : k * .6), y - Math.round(k * .8), 1, 1); } }
+        // ---- 動くもの ----
+        const streaks = []; for (let i = 0; i < Math.round(90 * Math.max(.6, SC)); i++) streaks.push({ p: rnd(), f: rnd() * 1.9 - .95, sp: .05 + rnd() * .05, l: rnd() < .3 });
+        const sparks = []; for (let i = 0; i < 46; i++) sparks.push({ u: .2 + rnd() * .8, f: rnd() * 1.8 - .9, p: rnd() * 6.28 });
+        const lvs = []; for (let i = 0; i < 7; i++) lvs.push({ u: rnd(), f: rnd() * 1.4 - .7, c: ['#d8b04a', '#8fb84a', '#c9732e'][i % 3] });
+        const motes = []; for (let i = 0; i < 44; i++) { const gx = gaps[i % 3]; motes.push({ x: gx + rnd() * 60 - 10, y: rnd() * H * .8, p: rnd() * 6.28, sp: .004 + rnd() * .01 }); }
+        const falling = []; for (let i = 0; i < 8; i++) falling.push({ x: rnd() * W, y: rnd() * H * .7, p: rnd() * 6, sp: 5 + rnd() * 6, c: ['#6aa83e', '#c9a43a', '#3f8a3c'][i % 3] });
+        const bfly = []; ['#ffd84a', '#9fe0ff', '#ffffff'].forEach((c, i) => bfly.push({ x: W * (.25 + i * .25), y: 90 + rnd() * 30, p: rnd() * 6, sp: .5 + rnd() * .4, c }));
+        const dragon = { x: W * .5, y: 118, tx: W * .5, ty: 118, next: 0 };
+        let fish = null, nextFish = 4, nowT = 0;
+        const rings = [], parts = [], blooms = [], robin = { t0: -99 }, frogHop = { t0: -99, dir: 1 }, FC = ['#ff7eb6', '#fff06a', '#ffffff', '#c58cff', '#ff9b5e'];
+        const frogS = stones.filter((s) => !s.mid).sort((a, b) => Math.abs(a.y - 140) - Math.abs(b.y - 140))[0] || stones[0];
+        const rpos = (u, f) => { const y = HZ + u * (H - HZ), c = rc(y), w = rw(y); return [c + f * w, y, w]; };
+        function frame(t) {
+            nowT = t; g.drawImage(worldC, 0, 0);
+            // タップで咲いた花
+            for (let i = blooms.length - 1; i >= 0; i--) { const b = blooms[i], age = t - b.t0; if (age > 16) { blooms.splice(i, 1); continue; } const grow = Math.min(1, age / 1.2), h = Math.round(grow * 7), sw = Math.sin(t * 1.3 + b.x) * 1.1 * grow; g.globalAlpha = age > 13 ? Math.max(0, (16 - age) / 3) : 1; px(b.x, b.y - h, 1, h + 1, '#2f8a3c'); px(b.x - 2, b.y - 2, 2, 1, '#3f9a46'); px(b.x + 1, b.y - 3, 2, 1, '#3f9a46'); if (grow > .55) { const hx = b.x + sw, hy = b.y - h; px(hx - 1, hy, 3, 1, b.c); px(hx, hy - 1, 1, 3, b.c); px(hx, hy, 1, 1, '#ffe14d'); } g.globalAlpha = 1; }
+            // 霧(奥でゆっくり流れる)
+            for (let k = 0; k < 4; k++) { const y = HZ - 22 + k * 8, a = .05 + .03 * Math.sin(t * .3 + k * 1.7); g.fillStyle = `rgba(190,235,205,${a.toFixed(3)})`; g.fillRect(((t * (2 + k)) % (W + 80)) - 80, y, 80 + k * 14, 5); g.fillRect(((t * (2 + k) + W * .5) % (W + 80)) - 80, y + 2, 60, 4); }
+            // 川の流れ(筋が手前へ流れる)
+            streaks.forEach((s) => { const u = (s.p + t * s.sp) % 1, [x, y, w] = rpos(u, s.f), len = Math.max(1, Math.round(1 + u * 9)); g.fillStyle = s.l ? `rgba(8,40,50,${(.25 + u * .25).toFixed(2)})` : `rgba(190,240,235,${(.12 + u * .3).toFixed(2)})`; g.fillRect(x | 0, y | 0, len, 1); });
+            // タップの波紋
+            for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i], age = t - r.t0; if (age > 1.6) { rings.splice(i, 1); continue; } if (age < 0) continue; const rr = 2 + age * 13, al = (1 - age / 1.6) * .8; g.fillStyle = `rgba(225,248,255,${al.toFixed(2)})`; for (let a = 0; a < 6.28; a += .18) g.fillRect((r.x + Math.cos(a) * rr) | 0, (r.y + Math.sin(a) * rr * .38) | 0, 1, 1); }
+            // 石のまわりの白波
+            stones.forEach((s, i) => { const a = (.35 + .3 * Math.sin(t * 5 + i * 2)).toFixed(2); g.fillStyle = `rgba(235,250,250,${a})`; g.fillRect(s.x - s.r, s.y + s.r, s.r * 2 + 1, 1); g.fillRect(s.x - s.r + 1, s.y + s.r + 1, Math.max(1, s.r * 2 - 1), 1); });
+            // 流れる葉
+            lvs.forEach((l) => { l.u = (l.u + .0009) % 1; const [x, y] = rpos(l.u, l.f + Math.sin(t * .8 + l.u * 9) * .08); px(x, y, 2, 1, l.c); px(x + 1, y + 1, 1, 1, l.c); });
+            // 木漏れ日の筋
+            gaps.forEach((gx, k) => { const slope = .42 + k * .04, x0 = gx + Math.sin(t * .25 + k) * 4; for (let y = 0; y < H * .95; y++) { const fade = 1 - y / (H * 1.05), a = (.24 + .08 * Math.sin(t * .5 + k * 2)) * fade, wd = 9 + k * 2 + y * .08, cx = x0 + y * slope; g.fillStyle = `rgba(255,244,170,${(a * .5).toFixed(3)})`; g.fillRect((cx - wd) | 0, y, (wd * 2) | 0, 1); g.fillStyle = `rgba(255,248,190,${a.toFixed(3)})`; g.fillRect((cx - wd * .5) | 0, y, wd | 0, 1); } });
+            // 地面・幹に落ちる光だまり(木漏れ日)
+            gaps.forEach((gx, k) => { const slope = .42 + k * .04, x0 = gx + Math.sin(t * .25 + k) * 4; [HZ + 18, HZ + 44, HZ + 74].forEach((yy, j) => { const cx = x0 + yy * slope, rx = 10 + j * 6, ry = 2 + j * 1.6, a = .22 + .1 * Math.sin(t * .8 + k * 2 + j); for (let dy = -ry; dy <= ry; dy++) { const hw = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + .01))); const px0 = (cx - hw) | 0, ww = hw * 2; const lc = Math.abs(cx - rc(yy)) < rw(yy); if (lc) continue; g.fillStyle = `rgba(255,240,150,${a.toFixed(2)})`; g.fillRect(px0, (yy + dy) | 0, ww, 1); g.fillStyle = `rgba(255,252,210,${(a * .6).toFixed(2)})`; g.fillRect((cx - hw * .5) | 0, (yy + dy) | 0, hw, 1); } }); });
+            // 水面のきらめき(光が当たっているところ)
+            sparks.forEach((s) => { const [x, y] = rpos(s.u, s.f), a = Math.max(0, Math.sin(t * 2.6 + s.p)); if (a < .25) return; g.fillStyle = `rgba(255,250,200,${a.toFixed(2)})`; g.fillRect(x | 0, y | 0, s.u > .6 ? 2 : 1, 1); if (s.u > .7 && a > .85) { g.fillRect((x - 1) | 0, y | 0, 4, 1); g.fillRect(x | 0, (y - 1) | 0, 1, 3); } });
+            // 魚が跳ねる
+            if (!fish && t > nextFish) { fish = { t0: t, u: .45 + rnd() * .4, f: rnd() * 1.2 - .6 }; nextFish = t + 8 + rnd() * 8; }
+            if (fish) { const d = (t - fish.t0) / .9; if (d > 1.5) fish = null; else { const [x, y, w] = rpos(fish.u, fish.f); if (d < 1) { const hy = Math.sin(d * Math.PI) * (6 + fish.u * 8); px(x + d * 8, y - hy, 3, 1, '#d6ecf4'); px(x + d * 8 + 3, y - hy, 1, 1, '#8fb8c8'); px(x + d * 8 - 1, y - hy - 1, 1, 1, '#d6ecf4'); } [0, 1].forEach((k) => { const rr = (d - k * .5) * 10; if (rr > 0 && rr < 13) { g.fillStyle = `rgba(230,250,255,${(1 - rr / 13).toFixed(2)})`; g.fillRect((x + (k ? 8 : 0) - rr) | 0, y | 0, (rr * 2) | 0, 1); } }); } }
+            // カエル(石の上)
+            if (frogS) { const hd = (t - frogHop.t0) / .8, hopping = hd >= 0 && hd < 1; if (frogHop.t0 > 0 && hd >= 1) { rings.push({ x: frogS.x, y: frogS.y + frogS.r, t0: t }); frogHop.t0 = -99; } const fx = frogS.x - 2 + (hopping ? Math.round(Math.sin(hd * Math.PI) * 7 * frogHop.dir) : 0), fy = frogS.y - frogS.r - 2 - (hopping ? Math.round(Math.sin(hd * Math.PI) * 9) : 0), th = Math.sin(t * 3) > .6 ? 1 : 0, bl = ((t * 1.3) | 0) % 7 === 0; px(fx, fy, 5, 3, '#4aa83c'); px(fx + 1, fy - 1, 1, 1, '#4aa83c'); px(fx + 3, fy - 1, 1, 1, '#4aa83c'); px(fx + 1, fy - 1, 1, 1, bl ? '#4aa83c' : '#f2e46a'); px(fx + 3, fy - 1, 1, 1, bl ? '#4aa83c' : '#f2e46a'); px(fx + 1, fy + 2 + th, 3, 1, '#b8e0a0'); px(fx - 1, fy + 2, 1, 1, '#2f7a2c'); px(fx + 5, fy + 2, 1, 1, '#2f7a2c'); }
+            // 蝶(光の筋の中を飛ぶ)
+            bfly.forEach((b) => { b.p += .014 * b.sp; const x = b.x + Math.sin(b.p * 3.1) * 36 + Math.sin(b.p * 1.3) * 24, y = b.y + Math.cos(b.p * 2.3) * 14, w = 1 + Math.round(Math.abs(Math.sin(t * 9 + b.p * 5)) * 2); px(x - w, y - 1, w, 2, b.c); px(x + 1, y - 1, w, 2, b.c); px(x, y, 1, 2, '#2a2020'); });
+            // トンボ(川の上を行ったり来たり)
+            if (t > dragon.next) { const [x, y] = rpos(.2 + rnd() * .5, rnd() * 1.6 - .8); dragon.tx = x; dragon.ty = y - 10 - rnd() * 8; dragon.next = t + 1.5 + rnd() * 2.5; }
+            dragon.x += (dragon.tx - dragon.x) * .16; dragon.y += (dragon.ty - dragon.y) * .16 + Math.sin(t * 20) * .1; { const dx = dragon.x, dy = dragon.y, dir = dragon.tx > dragon.x ? 1 : -1, wf = ((t * 28) | 0) % 2; px(dx, dy, 5, 1, '#2aa8c8'); px(dx - dir * 3, dy, 3, 1, '#5fd0e8'); px(dx + dir * 4, dy, 1, 1, '#1a5a70'); px(dx + 1, dy - 1 - wf, 3, 1, 'rgba(255,255,255,.75)'); px(dx + 1, dy + 1 + wf, 3, 1, 'rgba(255,255,255,.5)'); }
+            // 舞う塵(光の中でちらちら)
+            motes.forEach((m) => { m.p += .02; m.y += m.sp * 6; m.x += Math.sin(m.p) * .1; if (m.y > H * .85) m.y = 0; const a = .25 + .6 * Math.max(0, Math.sin(m.p * 1.7)); g.fillStyle = `rgba(255,248,190,${a.toFixed(2)})`; g.fillRect(m.x | 0, m.y | 0, 1, 1); });
+            // 落ち葉
+            falling.forEach((l) => { l.y += l.sp * .05; l.x += Math.sin(t * 1.1 + l.p) * .3; if (l.y > H) { if (l.tmp) l.dead = true; else { l.y = -4; l.x = rnd() * W; } } px(l.x, l.y, 2, 1, l.c); px(l.x + 1, l.y + 1, 1, 1, l.c); });
+            for (let i = falling.length - 1; i >= 0; i--) if (falling[i].dead) falling.splice(i, 1);
+            // タップで飛び散る粒
+            for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i], age = t - q.t0; if (age > q.life) { parts.splice(i, 1); continue; } q.x += q.vx; q.y += q.vy; q.vy += q.gv; g.globalAlpha = Math.max(0, 1 - age / q.life); px(q.x, q.y, q.big ? 2 : 1, q.big ? 2 : 1, q.c); g.globalAlpha = 1; }
+            g.drawImage(fgC, 0, 0);
+            // 枝にとまるコマドリ(タップすると飛んで、戻ってくる)
+            { const bx = W - 52, by = 54, fd = (t - robin.t0) / 2.8;
+              if (fd >= 0 && fd < 1) { const sn = Math.sin(fd * Math.PI), x = bx - sn * 50, y = by - 6 - sn * 28 + Math.sin(fd * 50) * 1.2, fr = ((t * 14) | 0) % 3, c = '#7a5436'; px(x, y, 4, 2, c); px(x + 1, y + 1, 2, 1, '#ee6a3a'); px(x + 4, y, 1, 1, '#f2b53a'); if (fr === 0) { px(x - 1, y - 2, 1, 2, c); px(x + 4, y - 2, 1, 2, c); px(x, y - 1, 1, 1, c); } else if (fr === 1) { px(x - 2, y, 2, 1, c); px(x + 4, y + 1, 2, 1, c); } else { px(x - 1, y + 2, 1, 2, c); px(x + 4, y + 2, 1, 2, c); } }
+              else { const tilt = Math.sin(t * .9) > .8 ? 1 : 0, blink = ((t * 1.7) | 0) % 9 === 0, tail = Math.sin(t * 2.2) > .7 ? 1 : 0;
+                px(bx - 1, by - 5, 5, 4, '#7a5436'); px(bx - 2, by - 3, 5, 4, '#7a5436'); px(bx - 1, by - 2, 4, 3, '#ee6a3a'); px(bx + 2 + tilt, by - 6, 3, 3, '#7a5436'); px(bx + 3 + tilt, by - 5, 1, 1, '#f4ecd8'); px(bx + 5 + tilt, by - 5, 1, 1, '#f2b53a'); px(bx + 3 + tilt, by - 6, 1, 1, blink ? '#7a5436' : '#111'); px(bx - 5, by - 3 - tail, 4, 2, '#5a3a22'); px(bx - 1, by - 1, 1, 2, '#b86a3a'); px(bx + 1, by - 1, 1, 2, '#b86a3a'); } }
+            // 周りを少し暗く(森の奥行き)
+            const vg = g.createRadialGradient(W / 2, H * .5, H * .35, W / 2, H * .5, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,10,6,0)'); vg.addColorStop(1, 'rgba(0,10,6,.5)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+        }
+        const burst = (x, y, c, n, water) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (rnd() - .5) * 2.6, vy: -(.6 + rnd() * 2.2), gv: .13, life: .7 + rnd() * .6, t0: nowT, c: water && rnd() < .5 ? '#ffffff' : c, big: rnd() < .2 }); };
+        // 背景をタップしたときの反応(sx, sy は 320x180 の絵の中の座標)
+        frame.tap = (sx, sy) => {
+            const t = nowT;
+            if (Math.abs(sx - (W - 52)) < 14 && Math.abs(sy - 50) < 14) { robin.t0 = t; burst(W - 52, 50, '#ffd84a', 8); return; }
+            if (frogS && Math.abs(sx - frogS.x) < 11 && Math.abs(sy - (frogS.y - frogS.r)) < 11) { frogHop.t0 = t; frogHop.dir = sx < frogS.x ? 1 : -1; burst(frogS.x, frogS.y - frogS.r, '#b8e0a0', 6); return; }
+            if (sy >= HZ && Math.abs(sx - rc(sy)) < rw(sy)) { rings.push({ x: sx, y: sy, t0: t }); rings.push({ x: sx, y: sy, t0: t + .25 }); burst(sx, sy, '#bfeaff', 16, true); if (!fish && rnd() < .55) fish = { t0: t, u: (sy - HZ) / (H - HZ), f: (sx - rc(sy)) / rw(sy) }; return; }
+            if (sy < HZ - 4) { for (let i = 0; i < 14; i++) falling.push({ x: sx + ri(-16, 16), y: ri(0, Math.max(1, Math.round(sy))), p: rnd() * 6, sp: 9 + rnd() * 9, c: ['#6aa83e', '#c9a43a', '#3f8a3c'][i % 3], tmp: true }); burst(sx, sy, '#9be06a', 8); return; }
+            blooms.push({ x: sx, y: sy, t0: t, c: FC[ri(0, 4)] }); if (blooms.length > 14) blooms.shift(); burst(sx, sy - 2, '#fff2a8', 10);
+            bfly.forEach((b) => { b.x += (b.x < sx ? -1 : 1) * 30; });
+        };
+        return frame;
+    }
+
+    // 背景(操作できる部品や文字ではない場所)をタップしたかを判定する
+    function lolexIsBgTap(e, root) {
+        const el = e.target; if (!el || !el.closest || !root || !root.contains(el)) return false;
+        for (let n = el; n && n !== root; n = n.parentElement) {
+            if (n.matches && n.matches('button,a,input,select,textarea,label,summary,canvas,video,img,svg,iframe,[role=button],[onclick],[contenteditable]')) return false;
+            if (getComputedStyle(n).cursor === 'pointer') return false;
+        }
+        if (Array.from(el.childNodes).some((c) => c.nodeType === 3 && c.textContent.trim())) return false;
+        if (el !== root) { const cs = getComputedStyle(el); if (cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) return false; }
+        return true;
+    }
+    function lolexForestTap(e, cv, W, fn) {   // 画面上の位置 → 絵の中の座標に直して反応させる
+        const r = cv.getBoundingClientRect(); if (!r.width || !fn || !fn.tap) return;
+        const sc = Math.max(r.width / W, r.height / 180), ox = r.left + (r.width - W * sc) / 2, oy = r.top + (r.height - 180 * sc) / 2;
+        fn.tap((e.clientX - ox) / sc, (e.clientY - oy) / sc);
+    }
+    const lf = { cv: null, fn: null, W: 0, raf: 0, last: 0 };
+    const lolexForestOn = () => getStoredBool(STORAGE.BG_FOREST, false);
+    function lolexForestLoop(ms) {
+        lf.raf = requestAnimationFrame(lolexForestLoop);
+        if (ms - lf.last < 66 || document.hidden || !lf.cv || !lf.fn) return;
+        if (!lf.cv.getClientRects().length) return;          // ロビーが表示されていない間は描かない
+        lf.last = ms; lf.fn(ms / 1000);
+    }
+    function lolexForestApply() {
+        try {
+            const home = document.getElementById('home-screen'), on = lolexForestOn();
+            if (!on || !home) { if (lf.cv && !on) { lf.cv.remove(); lf.cv = null; lf.fn = null; } if (!on && lf.raf) { cancelAnimationFrame(lf.raf); lf.raf = 0; } return; }
+            if (!document.getElementById('lolex-forest-style')) {
+                const st = document.createElement('style'); st.id = 'lolex-forest-style';
+                st.textContent = '#home-screen{isolation:isolate}#lolex-forest{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;image-rendering:crisp-edges;z-index:-1;pointer-events:none}';
+                document.documentElement.appendChild(st);
+            }
+            const aspect = innerWidth / Math.max(1, innerHeight), W = Math.max(120, Math.min(420, Math.round(180 * aspect)));
+            if (!lf.cv || !lf.cv.isConnected) { lf.cv = document.createElement('canvas'); lf.cv.id = 'lolex-forest'; lf.cv.setAttribute('aria-hidden', 'true'); home.insertBefore(lf.cv, home.firstChild); lf.fn = null; }
+            if (!lf.fn || Math.abs(W - lf.W) > Math.max(24, lf.W * .12)) { lf.W = W; lf.fn = lolexForestBuild(lf.cv, W); lf.fn(3); }
+            if (!lf.raf && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) lf.raf = requestAnimationFrame(lolexForestLoop);
+        } catch (e) { console.warn('[LOL.ex] forest', e); }
+    }
+    setInterval(() => { if (lolexForestOn()) lolexForestApply(); }, 1500);
+    window.addEventListener('resize', () => { if (lolexForestOn()) lolexForestApply(); });
+    document.addEventListener('pointerdown', (e) => { try { const home = document.getElementById('home-screen'); if (!lolexForestOn() || !lf.cv || !lf.fn || !lf.cv.getClientRects().length) return; if (lolexIsBgTap(e, home)) lolexForestTap(e, lf.cv, lf.W, lf.fn); } catch (_) {} }, true);
+
+    async function applyCustomBackground(forceRandom = false) {
         try {
             const styleId = 'custom-background-style';
-            const existing = document.getElementById(styleId);
-            if (existing) existing.remove();
             const list = getBackgroundList();
             let imageUrl = localStorage.getItem(STORAGE.BACKGROUND);
-            if (forceRandom || !imageUrl) { imageUrl = list[Math.floor(Math.random() * list.length)]; localStorage.setItem(STORAGE.BACKGROUND, imageUrl); }
-            if (!imageUrl || !/^https?:\/\//.test(imageUrl)) return;
-            const escapedUrl = imageUrl.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            if (forceRandom || !imageUrl || (imageUrl.startsWith('idb:') && !list.includes(imageUrl))) {
+                const others = list.length > 1 ? list.filter(u => u !== imageUrl) : list;   // 直前と同じ画像は避ける
+                imageUrl = others[Math.floor(Math.random() * others.length)]; localStorage.setItem(STORAGE.BACKGROUND, imageUrl);
+            }
+            const real = await bgResolve(imageUrl);
+            const existing = document.getElementById(styleId); if (existing) existing.remove();
+            if (!real || !/^(https?:|blob:)/.test(real)) return;
+            const escapedUrl = real.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
             const style = document.createElement('style');
             style.id = styleId;
             style.textContent = `
@@ -863,7 +1105,7 @@
                 const best  = getBestTimes(json.records);
                 const total = Object.values(best).reduce((s, d) => s + d.time, 0);
                 const count = Object.keys(best).length;
-                setState(`${t('bestTimesTotal')}: ${total.toFixed(3)}s（${count} maps）`, '#4ade80');
+                setState(`${t('bestTimesTotal')} ${total.toFixed(2)}`, '#4ade80');
             },
             onerror: () => {
                 if (buttonEl) { buttonEl.disabled = false; buttonEl.textContent = t('bestTimesCalc'); }
@@ -875,46 +1117,76 @@
     // ── 共通化: サムネイル付きベストタイム画像を生成してダウンロード ──
     // totalText には表示中の合計テキスト (displayEl.textContent 相当) を渡す
     async function renderBestTimesImage(totalText) {
+        // ゲーム内のStats画面に寄せた、飾りの少ないシンプルな見た目
+        const ja = getLang() === 'ja';
         const thumbs = collectThumbnails();
-        const COLS = 4, CARD_W = 200, CARD_H = 130, THUMB_H = 90, PAD = 12, HEADER_H = 60, FOOTER_H = 50;
-        const ROWS = Math.ceil(thumbs.length / COLS);
+        const SC = 2;
+        const COLS = 4, CARD_W = 240, THUMB_H = 140, CAP_H = 40, PAD = 14, HEADER_H = 184, FOOTER_H = 34;
+        const CARD_H = THUMB_H;
+        const ROWS = Math.max(1, Math.ceil(thumbs.length / COLS));
         const W = COLS * CARD_W + (COLS + 1) * PAD;
-        const H = HEADER_H + ROWS * (CARD_H + PAD) + PAD + FOOTER_H;
+        const H = HEADER_H + ROWS * (CARD_H + PAD) + FOOTER_H;
+        const FONT = "'Arial Rounded MT Bold','Hiragino Maru Gothic ProN','Yu Gothic','Meiryo',sans-serif";
+
+        const txt = (id) => (document.getElementById(id)?.textContent || '').trim();
+        const level = txt('profile-previous-level');
+        const wins  = txt('profile-wins-value');
+        const num   = (totalText || txt('lb-profile-total') || '').replace(/[^\d.]/g, '');
+        const play  = txt('lb-profile-playtime').replace(/[^\d.]/g, '');
 
         const canvas = document.createElement('canvas');
-        canvas.width = W; canvas.height = H;
+        canvas.width = W * SC; canvas.height = H * SC;
         const ctx = canvas.getContext('2d');
+        ctx.scale(SC, SC);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#f97316'; ctx.fillRect(0, 0, W, HEADER_H);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🏆 LolBeans Best Times', W / 2, 38);
+        // 見出し
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#000'; ctx.font = `900 44px ${FONT}`;
+        ctx.fillText('STATS', PAD + 4, 56);
+        ctx.textAlign = 'right'; ctx.font = `900 34px ${FONT}`;
+        ctx.fillText(`${wins || '-'}`, W - PAD - 62, 54);
+        ctx.font = `800 18px ${FONT}`; ctx.fillText('wins', W - PAD - 4, 54);
 
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, H - FOOTER_H, W, FOOTER_H);
-        ctx.fillStyle = '#4ade80'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(totalText || '---', W / 2, H - 16);
-
+        // ステータス3枠 (太い黒枠・ベタ塗り)
+        const boxes = [
+            { label: ja ? 'レベル' : 'LEVEL', value: level || '-', bg: '#4a9bff', fg: '#fff', sub: '' },
+            { label: ja ? '合計タイム' : 'TOTAL TIME', value: num || '-', bg: '#ffe34d', fg: '#000', sub: ja ? '秒' : 'sec' },
+            { label: ja ? 'プレイ時間' : 'PLAY TIME', value: play || '-', bg: '#fff', fg: '#000', sub: ja ? '時間' : 'hours' },
+        ];
+        const BW = Math.floor((W - PAD * 2 - 16 * 2) / 3), BY = 76, BH = 78;
+        boxes.forEach((bx, i) => {
+            const x = PAD + i * (BW + 16);
+            ctx.fillStyle = bx.bg; roundRect(ctx, x, BY, BW, BH, 12); ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = '#000'; roundRect(ctx, x, BY, BW, BH, 12); ctx.stroke();
+            ctx.textAlign = 'left'; ctx.fillStyle = bx.fg; ctx.globalAlpha = 0.8; ctx.font = `800 14px ${FONT}`;
+            ctx.fillText(bx.label, x + 16, BY + 24); ctx.globalAlpha = 1;
+            ctx.font = `900 40px ${FONT}`; ctx.fillText(bx.value, x + 16, BY + 64, BW - 90);
+            if (bx.sub) { ctx.textAlign = 'right'; ctx.font = `800 16px ${FONT}`; ctx.fillText(bx.sub, x + BW - 16, BY + 64); }
+        });
+        // コースカード (ゲーム内と同じ: 画像 + 下に暗い帯で名前とタイム)
         const images = await Promise.all(thumbs.map(th => th.imgSrc ? loadImage(th.imgSrc) : Promise.resolve(null)));
-
         thumbs.forEach((thumb, i) => {
             const col = i % COLS, row = Math.floor(i / COLS);
-            const x = PAD + col * (CARD_W + PAD), y = HEADER_H + PAD + row * (CARD_H + PAD);
-            ctx.fillStyle = '#334155'; roundRect(ctx, x, y, CARD_W, CARD_H, 8); ctx.fill();
+            const x = PAD + col * (CARD_W + PAD), y = HEADER_H + row * (CARD_H + PAD);
+            ctx.save(); roundRect(ctx, x, y, CARD_W, CARD_H, 10); ctx.clip();
             const img = images[i];
             if (img) {
-                ctx.save(); roundRect(ctx, x, y, CARD_W, THUMB_H, 8); ctx.clip();
-                const scale = Math.max(CARD_W / img.width, THUMB_H / img.height);
-                ctx.drawImage(img, x + (CARD_W - img.width * scale) / 2, y + (THUMB_H - img.height * scale) / 2, img.width * scale, img.height * scale);
-                ctx.restore();
-            } else {
-                ctx.fillStyle = '#475569'; ctx.fillRect(x, y, CARD_W, THUMB_H);
-            }
-            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(x, y + THUMB_H, CARD_W, CARD_H - THUMB_H);
-            ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(thumb.name, x + CARD_W / 2, y + THUMB_H + 16, CARD_W - 8);
-            ctx.fillStyle = '#fbbf24'; ctx.font = '13px monospace';
-            ctx.fillText(thumb.time, x + CARD_W / 2, y + THUMB_H + 34, CARD_W - 8);
+                const scale = Math.max(CARD_W / img.width, CARD_H / img.height);
+                ctx.drawImage(img, x + (CARD_W - img.width * scale) / 2, y + (CARD_H - img.height * scale) / 2, img.width * scale, img.height * scale);
+            } else { ctx.fillStyle = '#9ca3af'; ctx.fillRect(x, y, CARD_W, CARD_H); }
+            ctx.fillStyle = '#333'; ctx.fillRect(x, y + CARD_H - CAP_H + 6, CARD_W, CAP_H);
+            ctx.restore();
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `800 15px ${FONT}`;
+            ctx.fillText(thumb.name, x + 10, y + CARD_H - CAP_H / 2 + 6, CARD_W - 100);
+            ctx.textAlign = 'right'; ctx.font = `800 16px ${FONT}`;
+            ctx.fillText(thumb.time.replace(/[^\d.]/g, '') + 's', x + CARD_W - 10, y + CARD_H - CAP_H / 2 + 6);
+            ctx.textBaseline = 'alphabetic';
         });
+
+        ctx.textAlign = 'center'; ctx.fillStyle = '#9ca3af'; ctx.font = `700 12px ${FONT}`;
+        ctx.fillText('LOL.ex', W / 2, H - 12);
 
         const link = document.createElement('a');
         link.download = 'lolbeans-best-times.png';
@@ -1384,6 +1656,10 @@
                     <input type="text" id="lolex-bg-new-url" style="flex-grow:1;padding:5px 9px;border:1px solid var(--col-border);border-radius:4px;background:var(--input-bg);color:var(--col-text);font-size:0.82em;">
                     <button id="lolex-bg-add-button" style="background:var(--primary-color);color:#0d0d14;border:none;padding:5px 11px;border-radius:4px;cursor:pointer;font-size:0.82em;font-weight:700;"></button>
                 </div>
+                <div style="margin-bottom:7px;">
+                    <button id="lolex-bg-file-button" style="width:100%;background:transparent;color:var(--secondary-color);border:1px solid var(--secondary-color);padding:5px;border-radius:4px;cursor:pointer;font-size:0.82em;font-weight:700;"></button>
+                    <input type="file" id="lolex-bg-file-input" accept="image/*" multiple style="display:none;">
+                </div>
                 <button id="lolex-bg-save-button" style="width:100%;background:var(--primary-color);color:#0d0d14;border:none;padding:5px;border-radius:4px;cursor:pointer;font-size:0.82em;font-weight:700;"></button>
             </div>
         `;
@@ -1392,6 +1668,8 @@
         on($('lolex-bg-modal-close'), { click: hideBackgroundModal });
         on($('lolex-bg-save-button'), { click: () => { saveBackgroundListFromModal(); hideBackgroundModal(); }});
         on($('lolex-bg-add-button'),  { click: addBgItem });
+        on($('lolex-bg-file-button'), { click: () => $('lolex-bg-file-input').click() });
+        on($('lolex-bg-file-input'),  { change: async (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; if (!fs.length) return; const n = await bgAddFiles(fs); if (n) { renderBackgroundList(); const b = $('lolex-bg-modal-body'); if (b) b.scrollTop = b.scrollHeight; } } });
         on($('lolex-bg-new-url'),     { keydown: e => { if (e.key === 'Enter') { addBgItem(); e.preventDefault(); } e.stopPropagation(); }});
     }
 
@@ -1411,8 +1689,8 @@
             const item = document.createElement('div'); item.className = 'lolex-bg-item'; item.dataset.url = url;
             item.style.cssText = 'display:flex;align-items:center;gap:7px;padding:5px 7px;border:1px solid var(--col-border);border-radius:4px;margin-bottom:5px;background:rgba(0,0,0,0.2);';
             const preview = document.createElement('div'); preview.style.cssText = 'width:60px;height:38px;flex-shrink:0;border-radius:3px;background:#000;overflow:hidden;';
-            const img = document.createElement('img'); img.src = url; img.alt = ''; img.style.cssText = 'width:100%;height:100%;object-fit:cover;'; preview.appendChild(img);
-            const urlSpan = document.createElement('span'); urlSpan.style.cssText = 'flex-grow:1;word-break:break-all;font-size:0.74em;color:var(--col-sub);max-height:34px;overflow:hidden;'; urlSpan.textContent = url;
+            const img = document.createElement('img'); img.alt = ''; bgResolve(url).then(u => { if (u) img.src = u; }).catch(() => {}); img.style.cssText = 'width:100%;height:100%;object-fit:cover;'; preview.appendChild(img);
+            const urlSpan = document.createElement('span'); urlSpan.style.cssText = 'flex-grow:1;word-break:break-all;font-size:0.74em;color:var(--col-sub);max-height:34px;overflow:hidden;'; urlSpan.textContent = url.startsWith('idb:') ? `📷 ${t('photoLabel')}` : url;
             const delBtn = document.createElement('button'); delBtn.style.cssText = 'background:rgba(180,0,30,0.65);color:#fff;border:none;border-radius:50%;width:20px;height:20px;flex-shrink:0;cursor:pointer;font-size:0.82em;line-height:20px;text-align:center;'; delBtn.textContent = '×'; delBtn.addEventListener('click', () => item.remove());
             item.appendChild(preview); item.appendChild(urlSpan); item.appendChild(delBtn); body.appendChild(item);
         });
@@ -1420,6 +1698,7 @@
 
     function showBackgroundModal() {
         if (!$('lolex-bg-modal')) createBackgroundModal();
+        const fileBtn = $('lolex-bg-file-button'); if (fileBtn) fileBtn.innerHTML = `<i class="fas fa-folder-open"></i> ${t('addFile')}`;
         const title = $('lolex-bg-modal-title'), newUrl = $('lolex-bg-new-url'), addBtn = $('lolex-bg-add-button'), saveBtn = $('lolex-bg-save-button');
         if (title) title.textContent   = t('modalTitle');
         if (newUrl) newUrl.placeholder  = t('addUrl');
@@ -1441,6 +1720,7 @@
         const body = $('lolex-bg-modal-body'); if (!body) return;
         const urls = Array.from(body.querySelectorAll('.lolex-bg-item')).map(el => el.dataset.url);
         localStorage.setItem(STORAGE.BG_LIST, urls.join('\n'));
+        bgCleanup();
         applyCustomBackground(true);
     }
 
@@ -1658,7 +1938,24 @@
                 <button id="background-reset-to-default-button" class="muted">${t('resetToDefault')}</button>
             </div>
             <div class="lolex-note">${t('backgroundNote')}</div>
+            <div class="lolex-setting-row">
+                <label for="bgRandomEachToggle" class="setting-name"><i class="fas fa-random"></i>${t('bgRandomEach')}</label>
+                <label class="switch"><input type="checkbox" id="bgRandomEachToggle" ${bgRandomEach() ? 'checked' : ''}><span class="slider-toggle"></span></label>
+            </div>
+            <div class="lolex-setting-row">
+                <label for="bgForestToggle" class="setting-name"><i class="fas fa-tree"></i>${t('bgForest')}</label>
+                <label class="switch"><input type="checkbox" id="bgForestToggle" ${lolexForestOn() ? 'checked' : ''}><span class="slider-toggle"></span></label>
+            </div>
+            <div class="lolex-setting-row">
+                <label for="petToggle" class="setting-name"><i class="fas fa-paw"></i>${petL('ペットを育てる(一緒にプレイすると進化)', 'Raise a pet (evolves as you play)')}</label>
+                <label class="switch"><input type="checkbox" id="petToggle" ${petOn() ? 'checked' : ''}><span class="slider-toggle"></span></label>
+            </div>
+            <div class="lolex-setting-row">
+                <label for="petInGameToggle" class="setting-name"><i class="fas fa-gamepad"></i>${petL('ゲーム中もペットを表示', 'Show the pet during play')}</label>
+                <label class="switch"><input type="checkbox" id="petInGameToggle" ${petInGame() ? 'checked' : ''}><span class="slider-toggle"></span></label>
+            </div>
             <div class="lolex-btn-group" style="border-top:1px solid var(--col-border);padding-top:8px;margin-top:4px;">
+                <button id="pet-reset-button" class="muted">${petL('ペットをたまごに戻す', 'Reset pet to an egg')}</button>
                 <button id="color-reset-button" class="danger"><i class="fas fa-undo"></i> ${t('resetColors')}</button>
             </div>
         `;
@@ -1794,6 +2091,11 @@
         $('lolex-bg-edit-list-button')?.addEventListener('click', showBackgroundModal);
         $('background-reset-to-default-button')?.addEventListener('click', () => { if (!confirm(t('resetListConfirm'))) return; localStorage.setItem(STORAGE.BG_LIST, DEFAULT.BG_URLS.join('\n')); applyCustomBackground(true); });
         $('background-shuffle-button')?.addEventListener('click', () => { applyCustomBackground(true); });
+        $('bgForestToggle')?.addEventListener('change', (e) => { setStoredBool(STORAGE.BG_FOREST, e.target.checked); lolexForestApply(); });
+        $('petToggle')?.addEventListener('change', (e) => { setStoredBool(PET_ON_KEY, e.target.checked); petApply(); });
+        $('petInGameToggle')?.addEventListener('change', (e) => { setStoredBool(PET_GAME_KEY, e.target.checked); petApply(); });
+        $('pet-reset-button')?.addEventListener('click', () => { if (confirm(petL('ペットをたまごに戻しますか?(時間もリセットされます)', 'Reset the pet to an egg? (play time is reset too)'))) petReset(); });
+        $('bgRandomEachToggle')?.addEventListener('change', (e) => { setStoredBool(STORAGE.BG_RANDOM, e.target.checked); });
         $('primary-color-picker')?.addEventListener('input', (e) => { localStorage.setItem(STORAGE.PRIMARY_COLOR, e.target.value); applyColorTheme(e.target.value, getSecondaryColor()); updateCourseLabels(); });
         $('secondary-color-picker')?.addEventListener('input', (e) => { localStorage.setItem(STORAGE.SECONDARY_COLOR, e.target.value); applyColorTheme(getPrimaryColor(), e.target.value); updateCourseLabels(); });
         $('color-reset-button')?.addEventListener('click', resetColors);
@@ -1906,7 +2208,8 @@
         document.getElementById('yt-hidden-player')?.remove();
         document.getElementById('yt-url-panel')?.remove();
         applyColorTheme(getPrimaryColor(), getSecondaryColor());
-        applyCustomBackground(false);
+        applyCustomBackground(bgRandomEach());
+        lolexForestApply();
         hookConsoleLog();
         setupHotkey();
         createSettings();
@@ -1921,41 +2224,144 @@
     // ------------------------------------------------------------------------------------------------
     //  プロフィール画面 ベストタイムUI (profile-panel への直接挿入)
     // ------------------------------------------------------------------------------------------------
+    // ── XP から総プレイ時間を推定 (30分 ≒ 170XP) ──
+    const XP_PER_HOUR = 340;
+    const xpThresholdsPerLevel = [0, 48, 96, 144, 192, 240, 288, 337, 387, 437, 488, 538, 591, 644, 699, 755, 813, 872, 934, 999, 1068, 1141];
+    function getLevelForXP(xp) {
+        for (let i = 0; i < xpThresholdsPerLevel.length; i++) if (xp < xpThresholdsPerLevel[i]) return i;
+        return Math.ceil(0.1242711253 * (xp - 1200) / 10 + 21.75868819);
+    }
+    function getXPThresholdForLevel(level) {
+        if (level < xpThresholdsPerLevel.length) return xpThresholdsPerLevel[level];
+        return Math.ceil((level - 21.75868819) * 10 / 0.1242711253 + 1200);
+    }
+    function lolexFindXp(o, depth) {
+        if (!o || typeof o !== 'object' || (depth || 0) > 4) return null;
+        for (const k of Object.keys(o)) {
+            const v = o[k];
+            if (typeof v === 'number' && /^(total_?)?(xp|exp|experience)$/i.test(k)) return v;
+        }
+        for (const k of Object.keys(o)) {
+            if (v_isObj(o[k])) { const r = lolexFindXp(o[k], (depth || 0) + 1); if (r != null) return r; }
+        }
+        return null;
+    }
+    function v_isObj(v) { return v && typeof v === 'object'; }
+    function lolexXpFromDom() {
+        // レベル表示とXPバーの割合から XP を逆算
+        const lvEl = document.getElementById('profile-previous-level');
+        const barEl = document.getElementById('profile-level-bar-value');
+        const lv = lvEl ? parseInt((lvEl.textContent || '').replace(/[^\d]/g, ''), 10) : NaN;
+        if (!isFinite(lv) || lv < 1) return null;
+        const w = barEl ? parseFloat((barEl.style.width || '').replace('%', '')) : NaN;
+        const frac = isFinite(w) ? Math.min(Math.max(w / 100, 0), 1) : 0;
+        const lo = getXPThresholdForLevel(lv - 1), hi = getXPThresholdForLevel(lv);
+        return lo + frac * (hi - lo);
+    }
+    function lolexShowPlaytime(xp, el) {
+        const hours = xp / XP_PER_HOUR;
+        const txt = t('playtimeResult').replace('{lv}', getLevelForXP(xp)).replace('{xp}', Math.round(xp).toLocaleString())
+            .replace('{h}', hours.toFixed(1)).replace('{d}', (hours / 24).toFixed(1));
+        el.textContent = txt; el.style.color = '#4ade80';
+    }
+    function lolexEstimatePlaytime(el, btn) {
+        const done = (xp) => {
+            if (xp == null || !isFinite(xp)) {
+                const v = prompt(t('playtimePrompt'));
+                const n = v == null ? NaN : parseFloat(String(v).replace(/,/g, ''));
+                if (!isFinite(n) || n < 0) { el.textContent = t('playtimeNoXp'); el.style.color = '#f87171'; return; }
+                xp = n;
+            }
+            lolexShowPlaytime(xp, el);
+        };
+        const dom = lolexXpFromDom();
+        if (dom != null) { done(dom); return; }
+        const sid = getSessionId();
+        if (!sid) { done(null); return; }
+        if (btn) btn.disabled = true;
+        GM_xmlhttpRequest({
+            method: 'GET', url: `https://s.lolbeans.io/my-stats?s=${encodeURIComponent(sid)}`,
+            onload: (res) => { if (btn) btn.disabled = false; let j = null; try { j = JSON.parse(res.responseText); } catch (_) {} done(lolexFindXp(j)); },
+            onerror: () => { if (btn) btn.disabled = false; done(null); },
+        });
+    }
+
+    function lolexAutoStats(panel, totalEl, ptEl) {
+        let api = null, apiAt = 0;
+        const fmtPT = (xp) => t('playtimeResult').replace('{h}', (xp / XP_PER_HOUR).toFixed(1));
+        const domTotal = () => {
+            const recs = panel.querySelectorAll('#best-times-wrapper .record[title]');
+            let sum = 0, n = 0;
+            recs.forEach(r => { const v = parseFloat(r.getAttribute('title')); if (isFinite(v)) { sum += v; n++; } });
+            return n ? sum : null;
+        };
+        const apply = () => {
+            let tot = domTotal(); if (tot == null && api) tot = api.total;
+            if (tot != null) totalEl.textContent = tot.toFixed(2);
+            let xp = (api && api.xp != null) ? api.xp : lolexXpFromDom();
+            if (xp != null && isFinite(xp)) ptEl.textContent = fmtPT(xp);
+        };
+        const tick = () => {
+            if (!panel.isConnected || !panel.offsetParent) return;
+            apply();
+            const need = !totalEl.textContent || !ptEl.textContent;
+            const sid = getSessionId();
+            if (!need || !sid || Date.now() - apiAt < 60000) return;
+            apiAt = Date.now();
+            GM_xmlhttpRequest({ method: 'GET', url: `https://s.lolbeans.io/my-stats?s=${encodeURIComponent(sid)}`,
+                onload: (res) => { try {
+                    const j = JSON.parse(res.responseText);
+                    const best = Array.isArray(j.records) ? getBestTimes(j.records) : null;
+                    api = { xp: lolexFindXp(j), total: best ? Object.values(best).reduce((x, d) => x + d.time, 0) : null };
+                    apply();
+                } catch (_) {} }, onerror: () => {} });
+        };
+        tick(); setInterval(tick, 2000);
+    }
     function insertProfileUI() {
         const panel = document.getElementById('profile-panel');
-        if (!panel || document.getElementById('lb-profile-calc-btn')) return;
+        if (!panel || document.getElementById('lb-profile-stats')) return;
 
-        const btnRow = document.createElement('div');
-        btnRow.style.cssText = 'display:flex;gap:6px;justify-content:center;margin:8px 0 4px;';
+        const font = "'Impact','Arial Black','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif";
+        const row = document.createElement('div');
+        row.id = 'lb-profile-stats';
+        row.style.cssText = `display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 6px;box-sizing:border-box;position:absolute;left:0;top:100%;margin:6px 0 0;color:#000;font-family:${font};font-weight:900;letter-spacing:.5px;`;
 
-        const calcBtn = document.createElement('button');
-        calcBtn.id = 'lb-profile-calc-btn';
-        calcBtn.textContent = t('bestTimesCalc');
-        calcBtn.style.cssText = 'padding:5px 12px;font-weight:700;font-size:12px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;white-space:nowrap;';
+        const totalEl = document.createElement('div');
+        totalEl.id = 'lb-profile-total';
+        totalEl.style.cssText = 'color:#000;text-align:left;font-size:40px;line-height:1.1;';
+        const ptEl = document.createElement('div');
+        ptEl.id = 'lb-profile-playtime';
+        ptEl.style.cssText = 'color:#000;text-align:right;margin-left:auto;white-space:nowrap;font-size:15px;';
+        row.appendChild(totalEl);
+        row.appendChild(ptEl);
 
         const saveBtn = document.createElement('button');
         saveBtn.id = 'lb-profile-save-btn';
         saveBtn.textContent = t('bestTimesSave');
-        saveBtn.style.cssText = 'padding:5px 12px;font-weight:700;font-size:12px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#60a5fa);color:#fff;white-space:nowrap;';
+        saveBtn.style.cssText = 'display:inline-block;align-self:center;margin:0 0 0 4px;padding:4px 10px;font-weight:700;font-size:12px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#60a5fa);color:#fff;white-space:nowrap;';
 
-        btnRow.appendChild(calcBtn);
-        btnRow.appendChild(saveBtn);
-
-        const totalEl = document.createElement('div');
-        totalEl.id = 'lb-profile-total';
-        totalEl.style.cssText = 'text-align:center;font-size:13px;font-weight:bold;color:#4ade80;margin:2px 0 6px;min-height:18px;';
-
+        const findXpw = () => panel.querySelector('#xp-wrapper') || document.getElementById('profile-previous-level')?.parentElement || null;
+        row.insertBefore(saveBtn, ptEl);
+        const place = () => {
+            const xpw = findXpw();
+            if (!xpw) return;
+            // バーの配置・幅には一切触れず、バーの真下に重ねて置く(下に余白だけ足す)
+            if (getComputedStyle(xpw).position === 'static') xpw.style.position = 'relative';
+            if (row.parentNode !== xpw) xpw.appendChild(row);
+            const H = 56;
+            xpw.style.marginBottom = H + 'px';
+            const pr = panel.getBoundingClientRect(), xr = xpw.getBoundingClientRect();
+            const w = Math.max(200, Math.floor(pr.right - xr.left - 12));
+            row.style.width = w + 'px';
+        };
         const wrapper = document.getElementById('best-times-wrapper');
-        if (wrapper) {
-            panel.insertBefore(totalEl,  wrapper);
-            panel.insertBefore(btnRow,   totalEl);
-        } else {
-            panel.appendChild(btnRow);
-            panel.appendChild(totalEl);
-        }
+        if (findXpw()) place();
+        else if (wrapper) { wrapper.insertAdjacentElement('beforebegin', row); }
+        else { panel.appendChild(row); }
+        setInterval(() => { if (panel.isConnected) place(); }, 1000);
 
-        calcBtn.addEventListener('click', () => { fetchAndDisplayBestTimes(totalEl, calcBtn); });
-
+        lolexAutoStats(panel, totalEl, ptEl);
         saveBtn.addEventListener('click', () => {
             saveTimesAsImage(saveBtn, totalEl.textContent || '');
         });
@@ -2227,6 +2633,174 @@
     }
 
 
+    // ------------------------------------------------------------------------------------------------
+    //  ペット (一緒にプレイした時間で進化する)
+    // ------------------------------------------------------------------------------------------------
+    const PET_KEY = 'lolex-pet', PET_ON_KEY = 'lolex-pet-on', PET_GAME_KEY = 'lolex-pet-ingame';
+    const PET_STAGE_H = [0, 5, 40, 150, 450, 1000];            // 進化に必要なプレイ時間(時間)
+    const PET_NAMES_JA = ['たまご', 'ベビービーン', 'ビーン', 'ティーンビーン', 'グランビーン', 'レジェンドビーン'];
+    const PET_NAMES_EN = ['Egg', 'Baby Bean', 'Bean', 'Teen Bean', 'Grand Bean', 'Legend Bean'];
+    const PET_COLORS = ['#4a9bff', '#ff7ab6', '#5ee08a', '#ffd34d', '#b58cff'];
+    const petOn = () => getStoredBool(PET_ON_KEY, false);
+    const petInGame = () => getStoredBool(PET_GAME_KEY, true);
+    const petL = (ja, en) => (getLang() === 'ja' ? ja : en);
+    let _pet = null;
+    function petLoad() {
+        if (_pet) return _pet;
+        try { _pet = JSON.parse(localStorage.getItem(PET_KEY) || 'null'); } catch (_) { _pet = null; }
+        if (!_pet || typeof _pet.sec !== 'number') _pet = { sec: 0, stage: 0, color: Math.floor(Math.random() * PET_COLORS.length), name: '', born: Date.now() };
+        return _pet;
+    }
+    function petSave() { try { localStorage.setItem(PET_KEY, JSON.stringify(_pet)); } catch (_) {} }
+    function petStageFor(sec) { const h = sec / 3600; let s = 0; for (let i = 0; i < PET_STAGE_H.length; i++) if (h >= PET_STAGE_H[i]) s = i; return s; }
+    function petShade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = (v) => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; }
+    // ---- ドット絵 (28x28) ----
+    function petSprite(stage, color, blink, phase) {
+        const N = 28, g = Array.from({ length: N }, () => Array(N).fill(null));
+        const px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) g[y][x] = c; };
+        const ell = (cx, cy, rx, ry, c) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) g[y][x] = c; } };
+        const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
+        const body = color, dark = petShade(color, 0.55), light = petShade(color, 1.35), belly = '#fff8e6';
+        const eyes = (ey, ex, big) => {
+            if (blink) { rect(ex - 4, ey + 1, 3, 1, '#111'); rect(ex + 2, ey + 1, 3, 1, '#111'); return; }
+            const h = big ? 3 : 2; rect(ex - 4, ey, 2, h, '#111'); rect(ex + 3, ey, 2, h, '#111');
+            px(ex - 4, ey, '#fff'); px(ex + 3, ey, '#fff');
+        };
+        if (stage === 0) {                                    // たまご
+            ell(14, 16, 8, 10, '#fff4dc'); ell(14, 16, 8, 10, '#fff4dc');
+            for (const [x, y] of [[10, 12], [17, 10], [12, 19], [18, 17], [14, 14], [9, 17]]) rect(x, y, 2, 2, body);
+            rect(11, 8, 4, 1, '#ffffff');
+        } else if (stage === 1) {                             // ベビー
+            ell(14, 18, 8, 7, body); ell(14, 20, 5, 4, belly); eyes(15, 14, true); rect(13, 19, 2, 1, '#111');
+            rect(10, 24, 3, 2, dark); rect(16, 24, 3, 2, dark);
+        } else {
+            const ry = stage >= 3 ? 10 : 9;
+            if (stage === 5) {                                 // 羽
+                const dy = phase ? -1 : 0;
+                for (let k = 0; k < 5; k++) { const w = 5 - k; rect(7 - w, 11 + k + dy, w, 1, '#f2f9ff'); rect(21, 11 + k + dy, w, 1, '#f2f9ff'); }
+            }
+            ell(14, 16, 8, ry, body);
+            ell(14, 19, 5, Math.max(4, ry - 4), belly);
+            eyes(12, 14, true); rect(13, 17, 2, 1, '#111');
+            rect(9, 25, 4, 2, dark); rect(16, 25, 4, 2, dark);   // あし
+            if (stage >= 3) { px(14, 4, '#5ee08a'); px(14, 5, '#3aa860'); rect(15, 3, 3, 2, '#5ee08a'); rect(11, 3, 3, 2, '#5ee08a'); } // 芽
+            if (stage >= 4) { rect(6, 8, 2, 3, body); rect(20, 8, 2, 3, body); px(6, 8, dark); px(21, 8, dark); rect(8, 15, 2, 1, '#ff9eb5'); rect(19, 15, 2, 1, '#ff9eb5'); }   // 耳とほっぺ
+            if (stage === 5) {
+                rect(11, 1, 7, 1, '#ffe34d'); rect(10, 2, 1, 1, '#ffe34d'); rect(18, 2, 1, 1, '#ffe34d'); rect(11, 3, 7, 1, '#ffe34d');  // 輪っか
+                if (phase) { px(4, 6, '#fff'); px(24, 22, '#fff'); px(23, 5, '#ffe34d'); } else { px(5, 22, '#fff'); px(23, 8, '#fff'); px(3, 9, '#ffe34d'); }
+            }
+        }
+        const cv = document.createElement('canvas'); cv.width = N; cv.height = N; const c = cv.getContext('2d');
+        const out = petShade(color, 0.35);
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!g[y][x]) {
+            if ((y > 0 && g[y - 1][x]) || (y < N - 1 && g[y + 1][x]) || (x > 0 && g[y][x - 1]) || (x < N - 1 && g[y][x + 1])) { c.fillStyle = out; c.fillRect(x, y, 1, 1); }
+        }
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y][x]) { c.fillStyle = g[y][x]; c.fillRect(x, y, 1, 1); }
+        return cv;
+    }
+    let _petEl = null, _petCv = null, _petPanel = null, _petX = 0, _petDir = 1, _petWalk = 0, _petPause = 40, _petBlink = 0, _petPhase = 0, _petHop = 0, _petDraw = '';
+    function petRedraw(force) {
+        if (!_petCv) return;
+        const p = petLoad(), key = `${p.stage}|${p.color}|${_petBlink > 0}|${_petPhase}`;
+        if (!force && key === _petDraw) return; _petDraw = key;
+        const cv = petSprite(p.stage, PET_COLORS[p.color % PET_COLORS.length], _petBlink > 0, _petPhase);
+        const ctx = _petCv.getContext('2d'); ctx.clearRect(0, 0, 28, 28); ctx.drawImage(cv, 0, 0);
+    }
+    function petHeart() {
+        if (!_petEl) return; const h = document.createElement('div'); h.textContent = '❤'; const r = _petCv.getBoundingClientRect(), b = _petEl.getBoundingClientRect();
+        h.style.cssText = `position:absolute;left:${r.left - b.left + r.width / 2 - 8}px;top:${r.top - b.top - 6}px;font-size:18px;color:#ff5b8a;pointer-events:none;transition:transform 1s ease-out,opacity 1s;`;
+        _petEl.appendChild(h); requestAnimationFrame(() => { h.style.transform = `translateY(-${30 + Math.random() * 20}px)`; h.style.opacity = '0'; }); setTimeout(() => h.remove(), 1100);
+    }
+    function petPanelHtml() {
+        const p = petLoad(), names = getLang() === 'ja' ? PET_NAMES_JA : PET_NAMES_EN, h = p.sec / 3600;
+        const next = PET_STAGE_H[p.stage + 1], prev = PET_STAGE_H[p.stage];
+        const pct = next == null ? 100 : Math.min(100, Math.round((h - prev) / (next - prev) * 100));
+        const nm = p.name || names[p.stage];
+        return `<div style="font-weight:900;font-size:14px;cursor:pointer" id="lolex-pet-name" title="${petL('クリックで名前を変更', 'Click to rename')}">${nm.replace(/</g, '&lt;')} ✎</div>
+            <div style="font-size:12px;color:#444;margin:2px 0 6px">${names[p.stage]} ・ ${petL('一緒にプレイ', 'Played together')} ${h.toFixed(1)}${petL('時間', ' h')}</div>
+            <div style="height:8px;background:#ddd;border:2px solid #000;border-radius:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${PET_COLORS[p.color % PET_COLORS.length]}"></div></div>
+            <div style="font-size:11px;color:#666;margin-top:4px">${next == null ? petL('最終進化!', 'Final form!') : petL(`次の進化まで あと ${(next - h).toFixed(1)} 時間`, `${(next - h).toFixed(1)} h until evolving`)}</div>`;
+    }
+    function petShowPanel() {
+        if (!_petPanel) return; _petPanel.innerHTML = petPanelHtml(); _petPanel.style.display = 'block';
+        clearTimeout(petShowPanel._t); petShowPanel._t = setTimeout(() => { if (_petPanel) _petPanel.style.display = 'none'; }, 4500);
+        const nm = _petPanel.querySelector('#lolex-pet-name');
+        if (nm) nm.onclick = (e) => { e.stopPropagation(); const v = prompt(petL('ペットの名前', 'Pet name'), petLoad().name || ''); if (v != null) { petLoad().name = v.trim().slice(0, 16); petSave(); petShowPanel(); } };
+    }
+    function petEvolveFx(from, to) {
+        petRedraw(true);
+        if (_petCv) { _petCv.animate([{ filter: 'brightness(4)', transform: 'scale(1.4)' }, { filter: 'brightness(1)', transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' }); }
+        for (let i = 0; i < 8; i++) setTimeout(petHeart, i * 90);
+        const names = getLang() === 'ja' ? PET_NAMES_JA : PET_NAMES_EN;
+        try { modsToast(petL(`ペットが進化した! → ${names[to]}`, `Your pet evolved! → ${names[to]}`)); } catch (_) {}
+    }
+    function petBuild() {
+        if (_petEl) return;
+        const st = document.createElement('style'); st.id = 'lolex-pet-style';
+        st.textContent = `#lolex-pet{position:fixed;left:14px;bottom:14px;width:300px;height:150px;z-index:9990;pointer-events:none;font-family:sans-serif}
+#lolex-pet canvas{position:absolute;bottom:0;image-rendering:pixelated;pointer-events:auto;cursor:pointer;width:72px;height:72px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
+html:not(.lolex-home) #lolex-pet canvas{width:56px;height:56px}
+#lolex-pet-panel{position:absolute;left:0;bottom:96px;background:#fff;border:3px solid #000;border-radius:12px;padding:8px 12px;min-width:190px;display:none;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.25);color:#000}
+html.lolex-home #lolex-pet{left:0;right:0;width:auto;bottom:6px}
+html.lolex-menu #lolex-pet{display:none!important}
+html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
+        document.head.appendChild(st);
+        _petEl = document.createElement('div'); _petEl.id = 'lolex-pet';
+        _petCv = document.createElement('canvas'); _petCv.width = 28; _petCv.height = 28; _petCv.style.left = '0px';
+        _petPanel = document.createElement('div'); _petPanel.id = 'lolex-pet-panel';
+        _petEl.appendChild(_petPanel); _petEl.appendChild(_petCv);
+        (document.body || document.documentElement).appendChild(_petEl);
+        _petCv.addEventListener('click', () => {
+            _petHop = 12; petHeart(); petShowPanel();
+            if (petLoad().stage === 0) _petCv.animate([{ transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(0)' }], { duration: 350 });
+        });
+        petRedraw(true);
+        setInterval(petAnim, 70);
+    }
+    function petAnim() {
+        if (!_petEl || !_petEl.isConnected) return;
+        const p = petLoad();
+        // まばたき
+        if (_petBlink > 0) _petBlink--; else if (Math.random() < 0.012) _petBlink = 3;
+        if (Math.random() < 0.04 && p.stage === 5) _petPhase ^= 1;
+        // 歩く(たまごは歩かない)
+        const home = document.documentElement.classList.contains('lolex-home');
+        const range = home ? Math.max(120, innerWidth - 72 - 24) : 190;
+        if (_petX > range) _petX = range;
+        if (p.stage > 0) {
+            if (_petWalk > 0) { _petWalk--; _petX += _petDir * (p.stage === 1 ? 1.1 : 1.6); if (_petX < 0) { _petX = 0; _petDir = 1; } if (_petX > range) { _petX = range; _petDir = -1; } if (_petWalk === 0) _petPause = 25 + Math.random() * 60; }
+            else { _petPause--; if (_petPause <= 0) { _petWalk = 20 + Math.random() * 40; if (Math.random() < 0.5) _petDir *= -1; } }
+        }
+        const walking = _petWalk > 0, t = performance.now() / 1000;
+        const bob = walking ? Math.abs(Math.sin(t * 9)) * 5 : Math.sin(t * 2.2) * 1.5;
+        if (_petHop > 0) _petHop--;
+        const hop = _petHop > 0 ? Math.sin((12 - _petHop) / 12 * Math.PI) * 26 : 0;
+        _petCv.style.left = _petX + 'px';
+        _petCv.style.transform = `translateY(${-(bob + hop).toFixed(1)}px) scaleX(${_petDir})`;
+        if (_petPanel) _petPanel.style.left = Math.max(0, Math.min(_petX - 20, home ? innerWidth - 230 : 110)) + 'px';
+        petRedraw(false);
+    }
+    function petApply() {
+        const on = petOn();
+        document.documentElement.classList.toggle('lolex-pet-nogame', !petInGame());
+        if (on) petBuild();
+        else if (_petEl) { _petEl.remove(); _petEl = _petCv = _petPanel = null; _petDraw = ''; }
+    }
+    // 「プレイ中」だけ時間を数える(ホーム/エディター/設定画面などは数えない)
+    setInterval(() => {
+        if (!petOn() || document.visibilityState !== 'visible') return;
+        const vis = (id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 5 && r.height > 5 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+        const html = document.documentElement.classList;
+        if (html.contains('lolex-home') || html.contains('lolex-menu')) return;
+        if (!(vis('hud') || vis('matchinfo') || vis('timer'))) return;
+        const p = petLoad(); p.sec += 5;
+        const ns = petStageFor(p.sec);
+        if (ns > p.stage) { const from = p.stage; p.stage = ns; petSave(); petEvolveFx(from, ns); } else if (p.sec % 30 < 5) petSave(); 
+    }, 5000);
+    window.addEventListener('beforeunload', () => { if (_pet) petSave(); });
+    function petReset() { _pet = null; try { localStorage.removeItem(PET_KEY); } catch (_) {} _petDraw = ''; if (_petEl) petRedraw(true); }
+    setInterval(() => { if (petOn() && !_petEl) petApply(); }, 1500);
+
     // ---------- ミニマップ(真上から撮った1枚+プレイヤーの点) ----------
     const mm = { sky: new WeakSet(), r: null, scene: null, img: null, cx: 0, cz: 0, span: 1, sig: -1, seen: 0, stable: 0, cv: null, ctx: null, tick: 0, busy: false };
     // ---------- エディター/ホーム画面ではミニマップと入力表示を隠す ----------
@@ -2239,9 +2813,25 @@
         (document.head || document.documentElement).appendChild(st);
         setInterval(() => {
             // エディター(#editor-ui)かホーム(#home-screen)が表示されている間は「プレイ中ではない」
-            const shown = (id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 30 && r.height > 20 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
-            const on = shown('editor-ui') || shown('home-screen');
-            if (on !== _inEditor) { _inEditor = on; document.documentElement.classList.toggle('lolex-in-editor', on); }
+            const shown = (id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 30 && r.height > 20 && cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05; };
+            // スキン変更など、名前に skin/customize/shop/wardrobe を含む大きな表示物が出ている間も隠す
+            const bigMenu = () => {
+                try {
+                    for (const e of document.querySelectorAll('[id*="skin" i],[id*="custom" i],[id*="shop" i],[id*="wardrobe" i],[class*="skin-screen" i],[class*="skin-menu" i],[class*="customiz" i]')) {
+                        if (e.id && /^lolex/i.test(e.id)) continue;
+                        if (!shown(e.id || '__none__') && !(e.offsetParent !== null)) continue;
+                        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+                        if (cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05 && r.width > innerWidth * 0.4 && r.height > innerHeight * 0.4) return true;
+                    }
+                } catch (_) {}
+                return false;
+            };
+            const home = shown('home-screen');
+            const menu = shown('editor-ui') || shown('settings-screen') || shown('profile-panel') || bigMenu();
+            const on = home || menu;
+            const hl = document.documentElement.classList;
+            hl.toggle('lolex-home', home && !menu); hl.toggle('lolex-menu', menu);
+            if (on !== _inEditor) { _inEditor = on; hl.toggle('lolex-in-editor', on); }
         }, 400);
     })();
     // 空(スカイドーム)判定: 内向きの面、名前、巨大な球

@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         LOL.ex Lite ver0.94
+// @name         LOL.ex Lite ver1.01
 // @namespace    http://tampermonkey.net/
-// @version      0.94
+// @version      1.01
 // @description  LOLBeans extension (Lite) - Youtube player, background designer, key display, best times, instant replay, chat translate
 // @author       ユウキ / Yuki
 // @match        https://lolbeans.io/*
@@ -20,7 +20,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '0.94';
+    const SCRIPT_VERSION = '1.01';
 
     const STORAGE = {
         VIDEO:          'yt-videoId',
@@ -50,8 +50,8 @@
     };
 
     const DEFAULT = {
-        PRIMARY:   '#BB86FC',
-        SECONDARY: '#03DAC6',
+        PRIMARY:   '#FF00FF',
+        SECONDARY: '#00FFFF',
         BG_URLS: [
             'https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=1280&q=80',
             'https://images.unsplash.com/photo-1550859492-d5da9d8e45f3?w=1280&q=80',
@@ -128,7 +128,7 @@
             tabTitle:            `LOL.ex v${SCRIPT_VERSION}`,
             discordInvite:       'Discordサーバーに参加する',
             latestUpdates:       '最新アップデート情報',
-            updateInfo:          '・LOL.ex Lite: 軽量版です。YouTube BGM・背景・キー表示・ベストタイム・リプレイ・チャット翻訳のみ搭載。',
+            updateInfo:          '・プロフィール画面に、全コースの合計タイムとプレイ時間を自動表示するようにしました。<br>・保存するタイム一覧の画像を、見やすいデザインに変更しました。<br>・設定画面・プロフィール・スキン画面などでは、入力表示を隠すようにしました。',
             language:            '言語',
             airMoveAutoSwitch:   'Air Move 自動切り替え全体制御',
             enableAutoSwitch:    'Air Move 自動切り替え機能を有効化',
@@ -181,6 +181,10 @@
             bestTimesTotal:      '合計タイム',
             bestTimesLoading:    '取得中...',
             bestTimesError:      '取得エラー',
+            playtimeBtn:         '総プレイ時間を推定',
+            playtimeResult:      'プレイ時間 {h}時間',
+            playtimeNoXp:        'XPが見つかりません。XPを入力してください',
+            playtimePrompt:      '現在のXPを入力してください',
             bestTimesNoSession:  'sessionID不明',
             bestTimesSaving:     '生成中...',
             bestTimesNote:       'APIからベストタイムを取得して合計を計算します。同名コースは最速タイムのみ使用。',
@@ -239,7 +243,7 @@
             modsReplayStart:     '録画を開始',
             modsReplayStopSave:  '録画を停止して保存',
             modsReplayRecStarted:'リプレイ: 録画を開始しました',
-            modsReplayNote:      'Alt+S で「さっきの映像」をWebMで保存します。保存される長さは 最低保持秒数〜その2倍 です。常に保存がオフのときは、Alt+S / ボタンで録画の開始・停止保存ができます。音は入りません。',
+            modsReplayNote:      'Alt+S で「さっきの映像」を動画ファイル(MP4 / WebM)で保存します。保存される長さは 最低保持秒数〜その2倍 です。常に保存がオフのときは、Alt+S / ボタンで録画の開始・停止保存ができます。音は入りません。',
             modsReplayNotRec:    'リプレイ: 録画していません',
             modsReplaySaved:     'リプレイ保存',
             // ★ 設定カテゴリ (v0.87)
@@ -258,7 +262,7 @@
             tabTitle:            `LOL.ex v${SCRIPT_VERSION}`,
             discordInvite:       'Join Discord Server',
             latestUpdates:       'Latest Updates',
-            updateInfo:          '・LOL.ex Lite: the lightweight edition with YouTube BGM, backgrounds, key display, best times, replay and chat translate only.',
+            updateInfo:          '・The profile screen now shows your total best time and play time automatically.<br>・The saved best-times image has a new, cleaner design.<br>・The key display is now hidden on the settings, profile and skin screens.',
             language:            'Language',
             airMoveAutoSwitch:   'Air Move Auto Switch Control',
             enableAutoSwitch:    'Enable Air Move Auto Switch',
@@ -308,9 +312,13 @@
             bestTimes:           'Best Times',
             bestTimesCalc:       'Calc Times',
             bestTimesSave:       'Save',
-            bestTimesTotal:      'Total',
+            bestTimesTotal:      'Total time',
             bestTimesLoading:    'Loading...',
             bestTimesError:      'Fetch Error',
+            playtimeBtn:         'Estimate play time',
+            playtimeResult:      'Play time {h} h',
+            playtimeNoXp:        'XP not found. Please enter your XP',
+            playtimePrompt:      'Enter your current XP',
             bestTimesNoSession:  'Session not found',
             bestTimesSaving:     'Generating...',
             bestTimesNote:       'Fetches best times from API. For duplicate courses, only the fastest time is used.',
@@ -369,7 +377,7 @@
             modsReplayStart:     'Start recording',
             modsReplayStopSave:  'Stop & save',
             modsReplayRecStarted:'Replay: recording started',
-            modsReplayNote:      'Alt+S saves the recent footage as WebM. Saved length is between the minimum and twice that. When always-on is off, Alt+S / the button starts and stops a manual recording. No audio.',
+            modsReplayNote:      'Alt+S saves the recent footage as a video file (MP4 / WebM). Saved length is between the minimum and twice that. When always-on is off, Alt+S / the button starts and stops a manual recording. No audio.',
             modsReplayNotRec:    'Replay: not recording',
             modsReplaySaved:     'Replay saved',
             // ★ Settings categories (v0.87)
@@ -438,7 +446,178 @@
 
     function saveTime() {
         if (!player) return;
-        try { const time = player.getCurrentTime?.(); if (typeof time === 'number' && !isNaN(time)) { localStorage.setItem(STORAGE.TIME, time); lastTime = time; } } catch (_) {}
+        try {
+            const time = player.getCurrentTime?.(); if (typeof time === 'number' && !isNaN(time)) { localStorage.setItem(STORAGE.TIME, time); lastTime = time; }
+            const vid = player.getVideoData?.().video_id; if (vid) { localStorage.setItem(STORAGE.VIDEO, vid); currentVideoId = vid; }   // 再生リストでも「いま聞いている曲」を覚える
+        } catch (_) {}
+    }
+    // ---- 再生状態の復元まわり(再生リストの位置・勝手に再生・再生できないとき) ----
+    const YT_IDS = 'yt-playlist-ids', YT_PLAYING = 'yt-was-playing';
+    let ytCapturePending = false, ytPendingShuffle = false, ytErrStreak = 0, ytBlockTimer = null, ytMutedFallback = false;
+    function ytReadIds() { try { const a = JSON.parse(localStorage.getItem(YT_IDS) || 'null'); return Array.isArray(a) && a.length ? a : null; } catch (_) { return null; } }
+    function ytRestore(p) {
+        // 前回の続き(同じ再生リスト・同じ曲・同じ秒数)に戻す。前回再生中だったときだけ自動再生する
+        const pl = localStorage.getItem(STORAGE.PLAYLIST), wantPlay = getStoredBool(YT_PLAYING, false);
+        const loop = getStoredBool(STORAGE.LOOP), shuffle = getStoredBool(STORAGE.SHUFFLE);
+        const ids = ytReadIds();
+        try {
+            if (pl && ids) {
+                const i = Math.max(0, ids.indexOf(currentVideoId));
+                const o = { playlist: ids, index: i, startSeconds: i === ids.indexOf(currentVideoId) ? lastTime : 0 };
+                wantPlay ? p.loadPlaylist(o) : p.cuePlaylist(o);
+                p.setLoop(loop); ytPendingShuffle = shuffle;
+            } else if (pl) {
+                const o = { list: pl, listType: 'playlist', index: 0, startSeconds: 0 };
+                wantPlay ? p.loadPlaylist(o) : p.cuePlaylist(o);
+                p.setLoop(loop); ytCapturePending = true; ytPendingShuffle = shuffle;
+            } else if (currentVideoId) {
+                const o = { videoId: currentVideoId, startSeconds: lastTime };
+                wantPlay ? p.loadVideoById(o) : p.cueVideoById(o);
+                p.setLoop(loop);
+            }
+        } catch (e) { console.error('[LOL.ex] restore error:', e); return; }
+        if (wantPlay) ytWatchBlocked(p);
+    }
+    // ブラウザの自動再生ブロックで始まらないとき: ミュートで再生を始め、最初の操作で音を戻す
+    function ytWatchBlocked(p) {
+        clearTimeout(ytBlockTimer);
+        ytBlockTimer = setTimeout(() => {
+            try {
+                const st = p.getPlayerState(), Y = unsafeWindow.YT.PlayerState;
+                if (st === Y.PLAYING || st === Y.BUFFERING) return;
+                ytMutedFallback = true; p.mute(); p.playVideo();
+                const un = () => {
+                    window.removeEventListener('pointerdown', un, true); window.removeEventListener('keydown', un, true);
+                    try { p.unMute(); p.setVolume(parseInt(localStorage.getItem(STORAGE.VOLUME) ?? '80', 10)); if (p.getPlayerState() !== Y.PLAYING) p.playVideo(); } catch (_) {}
+                    ytMutedFallback = false;
+                };
+                window.addEventListener('pointerdown', un, true); window.addEventListener('keydown', un, true);
+            } catch (_) {}
+        }, 2500);
+    }
+    // ================================================================================================
+    //  ★ ライブラリ: 履歴 / お気に入り / 名前付きセット(音楽プレイヤー)
+    // ================================================================================================
+    const YT_LIB = 'lolex-yt-lib';
+    let libTab = 'hist', libSelSet = null;
+    function libGet() {
+        try { const o = JSON.parse(localStorage.getItem(YT_LIB) || '{}'); return { hist: o.hist || [], fav: o.fav || [], sets: o.sets || [], active: o.active || null }; }
+        catch (_) { return { hist: [], fav: [], sets: [], active: null }; }
+    }
+    function libSave(o) { try { localStorage.setItem(YT_LIB, JSON.stringify(o)); } catch (_) {} }
+    const libKey = (v, l) => (l ? 'l:' + l : 'v:' + v);
+    const libCurKey = () => libKey(currentVideoId, localStorage.getItem(STORAGE.PLAYLIST) || '');
+    const libUrl = (x) => (x.l ? 'https://www.youtube.com/playlist?list=' + x.l : 'https://www.youtube.com/watch?v=' + x.v);
+    function libAddHist(v, l) {
+        const o = libGet(), k = libKey(v, l);
+        const old = o.hist.find(x => x.k === k);
+        o.hist = o.hist.filter(x => x.k !== k);
+        o.hist.unshift({ k, v: v || '', l: l || '', t: old ? old.t : '', ts: Date.now() });
+        o.hist = o.hist.slice(0, 30);
+        libSave(o);
+    }
+    function libFillTitle(title) {          // 曲名が分かった時点で、履歴・お気に入り・セットの同じ項目に名前を入れる
+        if (!title) return;
+        const k = libCurKey(), o = libGet(); let ch = false;
+        [o.hist, o.fav, ...o.sets.map(s => s.items)].forEach(arr => arr.forEach(x => { if (x.k === k && !x.t) { x.t = title; ch = true; } }));
+        if (ch) { libSave(o); libRender(); }
+    }
+    function libIsFav(k) { return libGet().fav.some(x => x.k === k); }
+    function libToggleFav(item) {
+        const o = libGet(), i = o.fav.findIndex(x => x.k === item.k);
+        if (i >= 0) o.fav.splice(i, 1); else o.fav.unshift({ k: item.k, v: item.v, l: item.l, t: item.t || '' });
+        libSave(o); libRender(); libSyncFavBtn();
+    }
+    function libSyncFavBtn() {
+        const b = document.getElementById('yt-bar-fav'); if (!b) return;
+        const on_ = libIsFav(libCurKey()) && (currentVideoId || localStorage.getItem(STORAGE.PLAYLIST));
+        b.textContent = on_ ? '★' : '☆'; b.style.color = on_ ? '#ffe14d' : '';
+    }
+    function libCurrentItem() {
+        const l = localStorage.getItem(STORAGE.PLAYLIST) || '', v = currentVideoId || '';
+        if (!l && !v) return null;
+        let t_ = ''; try { t_ = (player && player.getVideoData && player.getVideoData().title) || ''; } catch (_) {}
+        return { k: libKey(v, l), v: l ? '' : v, l, t: t_ };
+    }
+    function libPlay(x, setName, idx) {
+        const o = libGet(); o.active = setName ? { n: setName, i: idx } : null; libSave(o);
+        loadYouTube(libUrl(x), true);
+    }
+    function libNextInSet() {                    // セット連続再生: 曲(または再生リスト)が終わったら次の項目へ
+        const o = libGet(); if (!o.active) return false;
+        const s = o.sets.find(x => x.n === o.active.n); if (!s || !s.items.length) return false;
+        const i = (o.active.i + 1) % s.items.length;
+        libPlay(s.items[i], s.n, i); libRender(); return true;
+    }
+    function libRender() {
+        const box = document.getElementById('yt-lib'); if (!box) return;
+        const ja = getLang() === 'ja', o = libGet();
+        box.textContent = '';
+        const tabs = el('div', { className: 'yt-lib-tabs' });
+        [['hist', ja ? '履歴' : 'History'], ['fav', '★'], ['sets', ja ? 'セット' : 'Sets']].forEach(([id, label]) => {
+            const b = el('button', { textContent: label, className: 'yt-lib-tab' + (libTab === id ? ' on' : '') });
+            b.addEventListener('click', () => { libTab = id; libRender(); });
+            tabs.appendChild(b);
+        });
+        box.appendChild(tabs);
+        if (!o.sets.find(s => s.n === libSelSet)) libSelSet = o.sets.length ? (o.active && o.sets.find(s => s.n === o.active.n) ? o.active.n : o.sets[0].n) : null;
+        const sel = o.sets.find(s => s.n === libSelSet) || null;
+        let items = libTab === 'hist' ? o.hist : libTab === 'fav' ? o.fav : (sel ? sel.items : []);
+        const bar = el('div', { className: 'yt-lib-bar' });
+        // セット選択(「＋」で追加する先 / セットタブでは表示中のセット)
+        const ss = el('select', { className: 'yt-lib-sel' });
+        o.sets.forEach(s => { const op = el('option', { textContent: s.n, value: s.n }); if (s.n === libSelSet) op.selected = true; ss.appendChild(op); });
+        if (!o.sets.length) ss.appendChild(el('option', { textContent: ja ? '(セットなし)' : '(no sets)', value: '' }));
+        ss.addEventListener('change', () => { libSelSet = ss.value; libRender(); });
+        bar.appendChild(ss);
+        const mk = (label, title, fn) => { const b = el('button', { className: 'yt-lib-mini', textContent: label, title }); b.addEventListener('click', fn); bar.appendChild(b); };
+        mk('＋', ja ? '新しいセットを作る' : 'New set', () => {
+            const n = (prompt(ja ? 'セットの名前' : 'Set name', '') || '').trim(); if (!n) return;
+            const o2 = libGet(); if (o2.sets.some(s => s.n === n)) { libSelSet = n; libRender(); return; }
+            o2.sets.push({ n, items: [] }); libSave(o2); libSelSet = n; libTab = 'sets'; libRender();
+        });
+        if (sel) {
+            mk('✎', ja ? '名前を変える' : 'Rename', () => {
+                const n = (prompt(ja ? '新しい名前' : 'New name', sel.n) || '').trim(); if (!n || n === sel.n) return;
+                const o2 = libGet(); if (o2.sets.some(s => s.n === n)) return;
+                const s2 = o2.sets.find(s => s.n === sel.n); s2.n = n; if (o2.active && o2.active.n === sel.n) o2.active.n = n; libSave(o2); libSelSet = n; libRender();
+            });
+            mk('🗑', ja ? 'このセットを削除' : 'Delete set', () => {
+                if (!confirm(ja ? `セット「${sel.n}」を削除しますか?` : `Delete set "${sel.n}"?`)) return;
+                const o2 = libGet(); o2.sets = o2.sets.filter(s => s.n !== sel.n); if (o2.active && o2.active.n === sel.n) o2.active = null; libSave(o2); libSelSet = null; libRender();
+            });
+        }
+        box.appendChild(bar);
+        if (!items.length) { box.appendChild(el('div', { className: 'yt-lib-empty', textContent: libTab === 'sets' ? (ja ? (sel ? '空です。履歴や★のタブで「＋」を押すと、このセットに追加できます' : '「＋」でセットを作ってください') : (sel ? 'Empty. Use the add button on history/★ rows.' : 'Create a set with the plus button.')) : (ja ? 'まだありません' : 'Nothing yet') })); return; }
+        items.forEach((x, idx) => {
+            const row = el('div', { className: 'yt-lib-row' + (o.active && libTab === 'sets' && sel && o.active.n === sel.n && o.active.i === idx ? ' playing' : '') });
+            const name = el('span', { className: 'yt-lib-name', textContent: (x.l ? '📃 ' : '🎵 ') + (x.t || (x.l ? x.l : x.v)), title: libUrl(x) });
+            name.addEventListener('click', () => { libPlay(x, libTab === 'sets' && sel ? sel.n : null, idx); libRender(); });
+            row.appendChild(name);
+            const btn = (label, title, fn) => { const b = el('button', { className: 'yt-lib-mini', textContent: label, title }); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); row.appendChild(b); };
+            if (libTab !== 'sets') {
+                btn(libIsFav(x.k) ? '★' : '☆', ja ? 'お気に入り' : 'Favorite', () => libToggleFav(x));
+                if (sel) btn('➕', ja ? `「${sel.n}」に追加` : `Add to "${sel.n}"`, () => {
+                    const o2 = libGet(), s2 = o2.sets.find(s => s.n === sel.n); if (!s2) return;
+                    if (!s2.items.some(i => i.k === x.k)) { s2.items.push({ k: x.k, v: x.v, l: x.l, t: x.t || '' }); libSave(o2); }
+                    modsToast && modsToast((ja ? '追加: ' : 'Added: ') + sel.n);
+                });
+            } else {
+                btn('▲', ja ? '上へ' : 'Up', () => { if (idx < 1) return; const o2 = libGet(), s2 = o2.sets.find(s => s.n === sel.n); [s2.items[idx - 1], s2.items[idx]] = [s2.items[idx], s2.items[idx - 1]]; libSave(o2); libRender(); });
+                btn('✕', ja ? 'セットから外す' : 'Remove', () => { const o2 = libGet(), s2 = o2.sets.find(s => s.n === sel.n); s2.items.splice(idx, 1); libSave(o2); libRender(); });
+            }
+            box.appendChild(row);
+        });
+    }
+
+    // 再生できない動画(削除・埋め込み禁止・非公開など)は飛ばして次へ
+    function onPlayerError(event) {
+        console.warn('[LOL.ex] YouTube error', event && event.data);
+        const code = event && event.data;
+        if (![2, 5, 100, 101, 150].includes(code)) return;
+        ytErrStreak++;
+        if (ytErrStreak > 8) { ytErrStreak = 0; return; }   // 全部再生できないときに無限に飛ばし続けない
+        try { if (player.getPlaylist?.()) setTimeout(() => { try { player.nextVideo(); } catch (_) {} }, 400); } catch (_) {}
     }
 
     function onPlayerReady(event) {
@@ -446,9 +625,7 @@
             event.target.unMute();
             const vol = parseInt(localStorage.getItem(STORAGE.VOLUME) ?? '80', 10);
             event.target.setVolume(vol);
-            event.target.setLoop(getStoredBool(STORAGE.LOOP));
-            if (localStorage.getItem(STORAGE.PLAYLIST)) event.target.setShuffle(getStoredBool(STORAGE.SHUFFLE));
-            if (!localStorage.getItem(STORAGE.PLAYLIST) && lastTime > 0) event.target.seekTo(lastTime, true);
+            ytRestore(event.target);
             updateBarTitle();
         } catch (e) { console.error('[LOL.ex] onPlayerReady error:', e); }
     }
@@ -456,6 +633,20 @@
     function onPlayerStateChange(event) {
         clearInterval(saveTimeInterval); saveTimeInterval = null;
         try {
+            const Y = unsafeWindow.YT.PlayerState;
+            if ((event.data === Y.PLAYING || event.data === Y.CUED) && ytCapturePending) {
+                // 再生リストの中身(曲IDの一覧)を保存しておく → 次回はこの一覧から同じ位置に即復帰できる
+                ytCapturePending = false;
+                try { const ids = player.getPlaylist?.(); if (ids && ids.length) localStorage.setItem(YT_IDS, JSON.stringify(ids)); } catch (_) {}
+            }
+            if ((event.data === Y.PLAYING || event.data === Y.CUED) && ytPendingShuffle) {
+                ytPendingShuffle = false;
+                try { player.setShuffle(true); } catch (_) {}
+            }
+            if (event.data === Y.PLAYING) { try { libFillTitle(player.getVideoData?.().title); libSyncFavBtn(); } catch (_) {} }
+            if (event.data === Y.ENDED) { try { libNextInSet(); } catch (_) {} }
+            if (event.data === Y.PLAYING) { ytErrStreak = 0; try { localStorage.setItem(YT_PLAYING, 'true'); } catch (_) {} }
+            else if (event.data === Y.PAUSED && !ytMutedFallback) { try { localStorage.setItem(YT_PLAYING, 'false'); } catch (_) {} }
             if (event.data === unsafeWindow.YT.PlayerState.PLAYING) { saveTimeInterval = setInterval(saveTime, 2000); updateBarTitle(); updateBarPlayButton(true); }
             else if (event.data === unsafeWindow.YT.PlayerState.PAUSED) { updateBarPlayButton(false); }
             else if (event.data === unsafeWindow.YT.PlayerState.ENDED) { saveTime(); updateBarPlayButton(false); }
@@ -524,7 +715,7 @@
         return { videoId, playlistId };
     }
 
-    function loadYouTube(inputVal) {
+    function loadYouTube(inputVal, fromSet) {
         if (!player || typeof player.loadPlaylist !== 'function') return;
         const val = (inputVal || '').trim();
         let videoId = null, playlistId = null;
@@ -537,10 +728,13 @@
         localStorage.setItem(STORAGE.VIDEO, videoId || '');
         localStorage.setItem(STORAGE.PLAYLIST, playlistId || '');
         localStorage.setItem(STORAGE.TIME, 0);
-        lastTime = 0; currentVideoId = videoId;
+        if (!fromSet) { const o_ = libGet(); if (o_.active) { o_.active = null; libSave(o_); } }
+        if (videoId || playlistId) libAddHist(playlistId ? '' : videoId, playlistId || '');
+        localStorage.setItem(YT_PLAYING, 'true'); localStorage.removeItem(YT_IDS);
+        lastTime = 0; currentVideoId = videoId; ytErrStreak = 0;
         const loop = getStoredBool(STORAGE.LOOP), shuffle = getStoredBool(STORAGE.SHUFFLE);
         try {
-            if (playlistId) { player.loadPlaylist({ list: playlistId, listType: 'playlist', index: 0, startSeconds: 0 }); player.setLoop(loop); player.setShuffle(shuffle); player.unMute(); player.playVideo(); }
+            if (playlistId) { ytCapturePending = true; ytPendingShuffle = shuffle; player.loadPlaylist({ list: playlistId, listType: 'playlist', index: 0, startSeconds: 0 }); player.setLoop(loop); player.unMute(); player.playVideo(); }
             else if (videoId) { player.loadVideoById({ videoId, startSeconds: 0 }); player.setLoop(loop); player.unMute(); player.playVideo(); }
             else { player.stopVideo(); }
         } catch (e) { console.error('[LOL.ex] loadYouTube error:', e); }
@@ -686,47 +880,108 @@
 
     // ── 共通化: サムネイル付きベストタイム画像を生成してダウンロード ──
     // totalText には表示中の合計テキスト (displayEl.textContent 相当) を渡す
+    // ---------- エディター/ホーム画面ではミニマップと入力表示を隠す ----------
+    // エディターを開くと #editor-ui が表示される(プレイ中は存在しない/非表示)
+    let _inEditor = false;
+    const lxInEditor = () => _inEditor;
+    (function lxEditorWatch() {
+        const st = document.createElement('style');
+        st.textContent = 'html.lolex-in-editor #lolex-minimap, html.lolex-in-editor #lolex-keydisplay { display: none !important; }';
+        (document.head || document.documentElement).appendChild(st);
+        setInterval(() => {
+            // エディター(#editor-ui)かホーム(#home-screen)が表示されている間は「プレイ中ではない」
+            const shown = (id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 30 && r.height > 20 && cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05; };
+            // スキン変更など、名前に skin/customize/shop/wardrobe を含む大きな表示物が出ている間も隠す
+            const bigMenu = () => {
+                try {
+                    for (const e of document.querySelectorAll('[id*="skin" i],[id*="custom" i],[id*="shop" i],[id*="wardrobe" i],[class*="skin-screen" i],[class*="skin-menu" i],[class*="customiz" i]')) {
+                        if (e.id && /^lolex/i.test(e.id)) continue;
+                        if (!shown(e.id || '__none__') && !(e.offsetParent !== null)) continue;
+                        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+                        if (cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05 && r.width > innerWidth * 0.4 && r.height > innerHeight * 0.4) return true;
+                    }
+                } catch (_) {}
+                return false;
+            };
+            const home = shown('home-screen');
+            const menu = shown('editor-ui') || shown('settings-screen') || shown('profile-panel') || bigMenu();
+            const on = home || menu;
+            const hl = document.documentElement.classList;
+            hl.toggle('lolex-home', home && !menu); hl.toggle('lolex-menu', menu);
+            if (on !== _inEditor) { _inEditor = on; hl.toggle('lolex-in-editor', on); }
+        }, 400);
+    })();
     async function renderBestTimesImage(totalText) {
+        // ゲーム内のStats画面に寄せた、飾りの少ないシンプルな見た目
+        const ja = getLang() === 'ja';
         const thumbs = collectThumbnails();
-        const COLS = 4, CARD_W = 200, CARD_H = 130, THUMB_H = 90, PAD = 12, HEADER_H = 60, FOOTER_H = 50;
-        const ROWS = Math.ceil(thumbs.length / COLS);
+        const SC = 2;
+        const COLS = 4, CARD_W = 240, THUMB_H = 140, CAP_H = 40, PAD = 14, HEADER_H = 184, FOOTER_H = 34;
+        const CARD_H = THUMB_H;
+        const ROWS = Math.max(1, Math.ceil(thumbs.length / COLS));
         const W = COLS * CARD_W + (COLS + 1) * PAD;
-        const H = HEADER_H + ROWS * (CARD_H + PAD) + PAD + FOOTER_H;
+        const H = HEADER_H + ROWS * (CARD_H + PAD) + FOOTER_H;
+        const FONT = "'Arial Rounded MT Bold','Hiragino Maru Gothic ProN','Yu Gothic','Meiryo',sans-serif";
+
+        const txt = (id) => (document.getElementById(id)?.textContent || '').trim();
+        const level = txt('profile-previous-level');
+        const wins  = txt('profile-wins-value');
+        const num   = (totalText || txt('lb-profile-total') || '').replace(/[^\d.]/g, '');
+        const play  = txt('lb-profile-playtime').replace(/[^\d.]/g, '');
 
         const canvas = document.createElement('canvas');
-        canvas.width = W; canvas.height = H;
+        canvas.width = W * SC; canvas.height = H * SC;
         const ctx = canvas.getContext('2d');
+        ctx.scale(SC, SC);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#f97316'; ctx.fillRect(0, 0, W, HEADER_H);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🏆 LolBeans Best Times', W / 2, 38);
+        // 見出し
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#000'; ctx.font = `900 44px ${FONT}`;
+        ctx.fillText('STATS', PAD + 4, 56);
+        ctx.textAlign = 'right'; ctx.font = `900 34px ${FONT}`;
+        ctx.fillText(`${wins || '-'}`, W - PAD - 62, 54);
+        ctx.font = `800 18px ${FONT}`; ctx.fillText('wins', W - PAD - 4, 54);
 
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, H - FOOTER_H, W, FOOTER_H);
-        ctx.fillStyle = '#4ade80'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(totalText || '---', W / 2, H - 16);
-
+        // ステータス3枠 (太い黒枠・ベタ塗り)
+        const boxes = [
+            { label: ja ? 'レベル' : 'LEVEL', value: level || '-', bg: '#4a9bff', fg: '#fff', sub: '' },
+            { label: ja ? '合計タイム' : 'TOTAL TIME', value: num || '-', bg: '#ffe34d', fg: '#000', sub: ja ? '秒' : 'sec' },
+            { label: ja ? 'プレイ時間' : 'PLAY TIME', value: play || '-', bg: '#fff', fg: '#000', sub: ja ? '時間' : 'hours' },
+        ];
+        const BW = Math.floor((W - PAD * 2 - 16 * 2) / 3), BY = 76, BH = 78;
+        boxes.forEach((bx, i) => {
+            const x = PAD + i * (BW + 16);
+            ctx.fillStyle = bx.bg; roundRect(ctx, x, BY, BW, BH, 12); ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = '#000'; roundRect(ctx, x, BY, BW, BH, 12); ctx.stroke();
+            ctx.textAlign = 'left'; ctx.fillStyle = bx.fg; ctx.globalAlpha = 0.8; ctx.font = `800 14px ${FONT}`;
+            ctx.fillText(bx.label, x + 16, BY + 24); ctx.globalAlpha = 1;
+            ctx.font = `900 40px ${FONT}`; ctx.fillText(bx.value, x + 16, BY + 64, BW - 90);
+            if (bx.sub) { ctx.textAlign = 'right'; ctx.font = `800 16px ${FONT}`; ctx.fillText(bx.sub, x + BW - 16, BY + 64); }
+        });
+        // コースカード (ゲーム内と同じ: 画像 + 下に暗い帯で名前とタイム)
         const images = await Promise.all(thumbs.map(th => th.imgSrc ? loadImage(th.imgSrc) : Promise.resolve(null)));
-
         thumbs.forEach((thumb, i) => {
             const col = i % COLS, row = Math.floor(i / COLS);
-            const x = PAD + col * (CARD_W + PAD), y = HEADER_H + PAD + row * (CARD_H + PAD);
-            ctx.fillStyle = '#334155'; roundRect(ctx, x, y, CARD_W, CARD_H, 8); ctx.fill();
+            const x = PAD + col * (CARD_W + PAD), y = HEADER_H + row * (CARD_H + PAD);
+            ctx.save(); roundRect(ctx, x, y, CARD_W, CARD_H, 10); ctx.clip();
             const img = images[i];
             if (img) {
-                ctx.save(); roundRect(ctx, x, y, CARD_W, THUMB_H, 8); ctx.clip();
-                const scale = Math.max(CARD_W / img.width, THUMB_H / img.height);
-                ctx.drawImage(img, x + (CARD_W - img.width * scale) / 2, y + (THUMB_H - img.height * scale) / 2, img.width * scale, img.height * scale);
-                ctx.restore();
-            } else {
-                ctx.fillStyle = '#475569'; ctx.fillRect(x, y, CARD_W, THUMB_H);
-            }
-            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(x, y + THUMB_H, CARD_W, CARD_H - THUMB_H);
-            ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(thumb.name, x + CARD_W / 2, y + THUMB_H + 16, CARD_W - 8);
-            ctx.fillStyle = '#fbbf24'; ctx.font = '13px monospace';
-            ctx.fillText(thumb.time, x + CARD_W / 2, y + THUMB_H + 34, CARD_W - 8);
+                const scale = Math.max(CARD_W / img.width, CARD_H / img.height);
+                ctx.drawImage(img, x + (CARD_W - img.width * scale) / 2, y + (CARD_H - img.height * scale) / 2, img.width * scale, img.height * scale);
+            } else { ctx.fillStyle = '#9ca3af'; ctx.fillRect(x, y, CARD_W, CARD_H); }
+            ctx.fillStyle = '#333'; ctx.fillRect(x, y + CARD_H - CAP_H + 6, CARD_W, CAP_H);
+            ctx.restore();
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `800 15px ${FONT}`;
+            ctx.fillText(thumb.name, x + 10, y + CARD_H - CAP_H / 2 + 6, CARD_W - 100);
+            ctx.textAlign = 'right'; ctx.font = `800 16px ${FONT}`;
+            ctx.fillText(thumb.time.replace(/[^\d.]/g, '') + 's', x + CARD_W - 10, y + CARD_H - CAP_H / 2 + 6);
+            ctx.textBaseline = 'alphabetic';
         });
+
+        ctx.textAlign = 'center'; ctx.fillStyle = '#9ca3af'; ctx.font = `700 12px ${FONT}`;
+        ctx.fillText('LOL.ex', W / 2, H - 12);
 
         const link = document.createElement('a');
         link.download = 'lolbeans-best-times.png';
@@ -1076,6 +1331,21 @@
             #yt-card-volume { -webkit-appearance: none; appearance: none; width: 52px; height: 3px; background: rgba(255,255,255,0.22); border-radius: 2px; outline: none; cursor: pointer; flex-shrink: 0; }
             #yt-card-volume::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; background: var(--secondary-color, #03DAC6); border-radius: 50%; }
             #yt-url-panel { position: fixed; right: 18px; bottom: 238px; width: 200px; background: rgba(8,8,16,0.96); border: 1.5px solid var(--primary-color, #BB86FC); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; z-index: 10001; }
+            #yt-url-panel { width: 280px !important; max-height: 62vh; overflow-y: auto; }
+            #yt-lib { margin-top: 8px; }
+            .yt-lib-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+            #yt-url-panel .yt-lib-tab { width: auto; flex: 1; background: transparent; color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.2); padding: 3px 6px; font-size: 12px; }
+            #yt-url-panel .yt-lib-tab.on { background: var(--secondary-color, #03DAC6); color: #08080f; border-color: transparent; }
+            .yt-lib-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; }
+            #yt-url-panel .yt-lib-sel { flex: 1; min-width: 0; background: rgba(255,255,255,.07); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 4px; font-size: 12px; padding: 2px; }
+            #yt-url-panel .yt-lib-sel option { background: #10101a; }
+            #yt-url-panel .yt-lib-mini { width: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.2); padding: 2px 6px; font-size: 12px; flex: none; }
+            #yt-url-panel .yt-lib-mini:hover { background: rgba(255,255,255,.15); }
+            .yt-lib-row { display: flex; align-items: center; gap: 4px; padding: 4px 2px; border-bottom: 1px solid rgba(255,255,255,.07); }
+            .yt-lib-row.playing { background: rgba(3,218,198,.12); }
+            .yt-lib-name { flex: 1; min-width: 0; font-size: 12px; color: #fff; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .yt-lib-name:hover { color: var(--secondary-color, #03DAC6); }
+            .yt-lib-empty { font-size: 12px; color: rgba(255,255,255,.55); padding: 8px 2px; }
             #yt-url-panel.yt-url-hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
             #yt-url-panel input { width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; color: #fff; font-size: 0.78em; padding: 5px 7px; outline: none; box-sizing: border-box; }
             #yt-url-panel button { width: 100%; background: var(--secondary-color, #03DAC6); color: #08080f; border: none; border-radius: 4px; padding: 5px; font-size: 0.78em; font-weight: 700; cursor: pointer; }
@@ -1118,10 +1388,12 @@
             el('button', { className: 'yt-card-btn', id: 'yt-card-play',      textContent: '▶' }),
             el('button', { className: 'yt-card-btn', id: 'yt-bar-next',       textContent: '⏭' }),
             el('input',  { type: 'range', id: 'yt-card-volume', min: '0', max: '100', value: String(volume) }),
+            el('button', { className: 'yt-card-btn', id: 'yt-bar-fav', textContent: '☆', title: 'Favorite' }),
             el('button', { className: 'yt-card-btn', id: 'yt-bar-url-toggle', textContent: '🔗' })
         );
         const urlPanel = el('div', { id: 'yt-url-panel' }); urlPanel.classList.add('yt-url-hidden');
-        append(urlPanel, el('input', { type: 'text', id: 'yt-video-id-input', placeholder: t('ytInputPlaceholder') }), el('button', { id: 'yt-load-button', textContent: t('ytLoadButton') }));
+        append(urlPanel, el('input', { type: 'text', id: 'yt-video-id-input', placeholder: t('ytInputPlaceholder') }), el('button', { id: 'yt-load-button', textContent: t('ytLoadButton') }), el('div', { id: 'yt-lib' }));
+        libRender();
         document.body.appendChild(urlPanel);
         const floatBtn = el('button', { id: 'yt-float-btn', textContent: '🎵' });
         document.body.appendChild(floatBtn);
@@ -1131,9 +1403,9 @@
         unsafeWindow.onYouTubeIframeAPIReady = function () {
             isApiReady = true;
             player = new unsafeWindow.YT.Player('yt-player', {
-                height: '1', width: '1', videoId: currentVideoId || '',
-                playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0 },
-                events: { onReady: onPlayerReady, onStateChange: onPlayerStateChange },
+                height: '1', width: '1',
+                playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0 },
+                events: { onReady: onPlayerReady, onStateChange: onPlayerStateChange, onError: onPlayerError },
             });
         };
         if (!unsafeWindow.YT) document.head.appendChild(el('script', { src: 'https://www.youtube.com/iframe_api' }));
@@ -1146,12 +1418,13 @@
         on($('yt-bar-prev'),       { click: () => { try { player?.previousVideo?.(); } catch (_) {} }});
         on($('yt-bar-next'),       { click: () => { try { player?.nextVideo?.();     } catch (_) {} }});
         on($('yt-card-volume'),    { input: e => { const vol = parseInt(e.target.value, 10); localStorage.setItem(STORAGE.VOLUME, vol); try { player?.setVolume?.(vol); } catch (_) {} }});
+        on($('yt-bar-fav'), { click: () => { const it = libCurrentItem(); if (it) { libToggleFav(it); } } });
         on($('yt-bar-url-toggle'), { click: () => {
             const panel = $('yt-url-panel'); if (!panel) return;
             const card = $('yt-card');
             if (card && !card.classList.contains('yt-card-visible')) { card.classList.add('yt-card-visible'); setStoredBool(STORAGE.BAR_VISIBLE, true); }
             const isNowHidden = panel.classList.toggle('yt-url-hidden');
-            if (!isNowHidden) setTimeout(() => $('yt-video-id-input')?.focus(), 50);
+            if (!isNowHidden) { libRender(); setTimeout(() => $('yt-video-id-input')?.focus(), 50); }
         }});
         on($('yt-load-button'),    { click: () => { loadYouTube($('yt-video-id-input')?.value || ''); hideUrl(); }});
         on($('yt-video-id-input'), { keydown: e => { if (e.key === 'Enter') { loadYouTube(e.target.value); hideUrl(); } if (e.key === 'Escape') hideUrl(); e.stopPropagation(); }});
@@ -1475,7 +1748,7 @@
         const ytFs = document.createElement('fieldset');
         const ytLegend = document.createElement('legend'); ytLegend.innerHTML = `<i class="fab fa-youtube"></i> ${t('ytSettings')}`;
         ytFs.appendChild(ytLegend);
-        const ytOn = getStoredBool(STORAGE.YT_ENABLED, true);
+        const ytOn = getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT);
         const ytMasterRow = makeToggleRow('ytEnableToggle', `<i class="fas fa-power-off"></i>${t('ytEnable')}`, ytOn);
         ytMasterRow.classList.add('lolex-yt-master'); ytFs.appendChild(ytMasterRow);
         if (!ytOn) ytFs.classList.add('lolex-yt-off');
@@ -1539,7 +1812,7 @@
         // ── チャット自動翻訳 ──
         const chatFs = document.createElement('fieldset');
         const chatLegend = document.createElement('legend'); chatLegend.innerHTML = `<i class="fas fa-language"></i> ${t('chatTrTitle')}`; chatFs.appendChild(chatLegend);
-        chatFs.appendChild(makeToggleRow('chatTrToggle', `<i class="fas fa-comments"></i>${t('chatTrEnable')}`, getStoredBool(STORAGE.CHAT_TR, true)));
+        chatFs.appendChild(makeToggleRow('chatTrToggle', `<i class="fas fa-comments"></i>${t('chatTrEnable')}`, getStoredBool(STORAGE.CHAT_TR, !window.__LOLEX_EXT)));
         const chatNote = document.createElement('div'); chatNote.className = 'lolex-note'; chatNote.textContent = t('chatTrNote'); chatFs.appendChild(chatNote);
         container.appendChild(chatFs);
 
@@ -1645,7 +1918,7 @@
         if (_hotkeyHandler) { document.removeEventListener('keydown', _hotkeyHandler, { capture: true }); window.removeEventListener('keydown', _hotkeyHandler, { capture: true }); _hotkeyHandler = null; }
         const cfg = getHotkeyConfig();
         _hotkeyHandler = (e) => {
-            if (!getStoredBool(STORAGE.YT_ENABLED, true)) return;
+            if (!getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) return;
             const match = e.key.toLowerCase() === cfg.key.toLowerCase() && !!e.ctrlKey === !!cfg.ctrlKey && !!e.altKey === !!cfg.altKey && !!e.shiftKey === !!cfg.shiftKey;
             if (!match) return;
             e.preventDefault(); e.stopImmediatePropagation(); toggleYouTubeVisibility();
@@ -1678,7 +1951,7 @@
         createBackgroundModal();
         buildKeyDisplayUI();
         bindKeyDisplayInputListeners();
-        setTimeout(() => { if (getStoredBool(STORAGE.YT_ENABLED, true)) initYouTubePlayerUI(); }, 1000);
+        setTimeout(() => { if (getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) initYouTubePlayerUI(); }, 1000);
         window.addEventListener('beforeunload', saveTime);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveTime(); });
     }
@@ -1686,41 +1959,144 @@
     // ------------------------------------------------------------------------------------------------
     //  プロフィール画面 ベストタイムUI (profile-panel への直接挿入)
     // ------------------------------------------------------------------------------------------------
+    // ── XP から総プレイ時間を推定 (30分 ≒ 170XP) ──
+    const XP_PER_HOUR = 340;
+    const xpThresholdsPerLevel = [0, 48, 96, 144, 192, 240, 288, 337, 387, 437, 488, 538, 591, 644, 699, 755, 813, 872, 934, 999, 1068, 1141];
+    function getLevelForXP(xp) {
+        for (let i = 0; i < xpThresholdsPerLevel.length; i++) if (xp < xpThresholdsPerLevel[i]) return i;
+        return Math.ceil(0.1242711253 * (xp - 1200) / 10 + 21.75868819);
+    }
+    function getXPThresholdForLevel(level) {
+        if (level < xpThresholdsPerLevel.length) return xpThresholdsPerLevel[level];
+        return Math.ceil((level - 21.75868819) * 10 / 0.1242711253 + 1200);
+    }
+    function lolexFindXp(o, depth) {
+        if (!o || typeof o !== 'object' || (depth || 0) > 4) return null;
+        for (const k of Object.keys(o)) {
+            const v = o[k];
+            if (typeof v === 'number' && /^(total_?)?(xp|exp|experience)$/i.test(k)) return v;
+        }
+        for (const k of Object.keys(o)) {
+            if (v_isObj(o[k])) { const r = lolexFindXp(o[k], (depth || 0) + 1); if (r != null) return r; }
+        }
+        return null;
+    }
+    function v_isObj(v) { return v && typeof v === 'object'; }
+    function lolexXpFromDom() {
+        // レベル表示とXPバーの割合から XP を逆算
+        const lvEl = document.getElementById('profile-previous-level');
+        const barEl = document.getElementById('profile-level-bar-value');
+        const lv = lvEl ? parseInt((lvEl.textContent || '').replace(/[^\d]/g, ''), 10) : NaN;
+        if (!isFinite(lv) || lv < 1) return null;
+        const w = barEl ? parseFloat((barEl.style.width || '').replace('%', '')) : NaN;
+        const frac = isFinite(w) ? Math.min(Math.max(w / 100, 0), 1) : 0;
+        const lo = getXPThresholdForLevel(lv - 1), hi = getXPThresholdForLevel(lv);
+        return lo + frac * (hi - lo);
+    }
+    function lolexShowPlaytime(xp, el) {
+        const hours = xp / XP_PER_HOUR;
+        const txt = t('playtimeResult').replace('{lv}', getLevelForXP(xp)).replace('{xp}', Math.round(xp).toLocaleString())
+            .replace('{h}', hours.toFixed(1)).replace('{d}', (hours / 24).toFixed(1));
+        el.textContent = txt; el.style.color = '#4ade80';
+    }
+    function lolexEstimatePlaytime(el, btn) {
+        const done = (xp) => {
+            if (xp == null || !isFinite(xp)) {
+                const v = prompt(t('playtimePrompt'));
+                const n = v == null ? NaN : parseFloat(String(v).replace(/,/g, ''));
+                if (!isFinite(n) || n < 0) { el.textContent = t('playtimeNoXp'); el.style.color = '#f87171'; return; }
+                xp = n;
+            }
+            lolexShowPlaytime(xp, el);
+        };
+        const dom = lolexXpFromDom();
+        if (dom != null) { done(dom); return; }
+        const sid = getSessionId();
+        if (!sid) { done(null); return; }
+        if (btn) btn.disabled = true;
+        GM_xmlhttpRequest({
+            method: 'GET', url: `https://s.lolbeans.io/my-stats?s=${encodeURIComponent(sid)}`,
+            onload: (res) => { if (btn) btn.disabled = false; let j = null; try { j = JSON.parse(res.responseText); } catch (_) {} done(lolexFindXp(j)); },
+            onerror: () => { if (btn) btn.disabled = false; done(null); },
+        });
+    }
+
+    function lolexAutoStats(panel, totalEl, ptEl) {
+        let api = null, apiAt = 0;
+        const fmtPT = (xp) => t('playtimeResult').replace('{h}', (xp / XP_PER_HOUR).toFixed(1));
+        const domTotal = () => {
+            const recs = panel.querySelectorAll('#best-times-wrapper .record[title]');
+            let sum = 0, n = 0;
+            recs.forEach(r => { const v = parseFloat(r.getAttribute('title')); if (isFinite(v)) { sum += v; n++; } });
+            return n ? sum : null;
+        };
+        const apply = () => {
+            let tot = domTotal(); if (tot == null && api) tot = api.total;
+            if (tot != null) totalEl.textContent = tot.toFixed(2);
+            let xp = (api && api.xp != null) ? api.xp : lolexXpFromDom();
+            if (xp != null && isFinite(xp)) ptEl.textContent = fmtPT(xp);
+        };
+        const tick = () => {
+            if (!panel.isConnected || !panel.offsetParent) return;
+            apply();
+            const need = !totalEl.textContent || !ptEl.textContent;
+            const sid = getSessionId();
+            if (!need || !sid || Date.now() - apiAt < 60000) return;
+            apiAt = Date.now();
+            GM_xmlhttpRequest({ method: 'GET', url: `https://s.lolbeans.io/my-stats?s=${encodeURIComponent(sid)}`,
+                onload: (res) => { try {
+                    const j = JSON.parse(res.responseText);
+                    const best = Array.isArray(j.records) ? getBestTimes(j.records) : null;
+                    api = { xp: lolexFindXp(j), total: best ? Object.values(best).reduce((x, d) => x + d.time, 0) : null };
+                    apply();
+                } catch (_) {} }, onerror: () => {} });
+        };
+        tick(); setInterval(tick, 2000);
+    }
     function insertProfileUI() {
         const panel = document.getElementById('profile-panel');
-        if (!panel || document.getElementById('lb-profile-calc-btn')) return;
+        if (!panel || document.getElementById('lb-profile-stats')) return;
 
-        const btnRow = document.createElement('div');
-        btnRow.style.cssText = 'display:flex;gap:6px;justify-content:center;margin:8px 0 4px;';
+        const font = "'Impact','Arial Black','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif";
+        const row = document.createElement('div');
+        row.id = 'lb-profile-stats';
+        row.style.cssText = `display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 6px;box-sizing:border-box;position:absolute;left:0;top:100%;margin:6px 0 0;color:#000;font-family:${font};font-weight:900;letter-spacing:.5px;`;
 
-        const calcBtn = document.createElement('button');
-        calcBtn.id = 'lb-profile-calc-btn';
-        calcBtn.textContent = t('bestTimesCalc');
-        calcBtn.style.cssText = 'padding:5px 12px;font-weight:700;font-size:12px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;white-space:nowrap;';
+        const totalEl = document.createElement('div');
+        totalEl.id = 'lb-profile-total';
+        totalEl.style.cssText = 'color:#000;text-align:left;font-size:40px;line-height:1.1;';
+        const ptEl = document.createElement('div');
+        ptEl.id = 'lb-profile-playtime';
+        ptEl.style.cssText = 'color:#000;text-align:right;margin-left:auto;white-space:nowrap;font-size:15px;';
+        row.appendChild(totalEl);
+        row.appendChild(ptEl);
 
         const saveBtn = document.createElement('button');
         saveBtn.id = 'lb-profile-save-btn';
         saveBtn.textContent = t('bestTimesSave');
-        saveBtn.style.cssText = 'padding:5px 12px;font-weight:700;font-size:12px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#60a5fa);color:#fff;white-space:nowrap;';
+        saveBtn.style.cssText = 'display:inline-block;align-self:center;margin:0 0 0 4px;padding:4px 10px;font-weight:700;font-size:12px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#60a5fa);color:#fff;white-space:nowrap;';
 
-        btnRow.appendChild(calcBtn);
-        btnRow.appendChild(saveBtn);
-
-        const totalEl = document.createElement('div');
-        totalEl.id = 'lb-profile-total';
-        totalEl.style.cssText = 'text-align:center;font-size:13px;font-weight:bold;color:#4ade80;margin:2px 0 6px;min-height:18px;';
-
+        const findXpw = () => panel.querySelector('#xp-wrapper') || document.getElementById('profile-previous-level')?.parentElement || null;
+        row.insertBefore(saveBtn, ptEl);
+        const place = () => {
+            const xpw = findXpw();
+            if (!xpw) return;
+            // バーの配置・幅には一切触れず、バーの真下に重ねて置く(下に余白だけ足す)
+            if (getComputedStyle(xpw).position === 'static') xpw.style.position = 'relative';
+            if (row.parentNode !== xpw) xpw.appendChild(row);
+            const H = 56;
+            xpw.style.marginBottom = H + 'px';
+            const pr = panel.getBoundingClientRect(), xr = xpw.getBoundingClientRect();
+            const w = Math.max(200, Math.floor(pr.right - xr.left - 12));
+            row.style.width = w + 'px';
+        };
         const wrapper = document.getElementById('best-times-wrapper');
-        if (wrapper) {
-            panel.insertBefore(totalEl,  wrapper);
-            panel.insertBefore(btnRow,   totalEl);
-        } else {
-            panel.appendChild(btnRow);
-            panel.appendChild(totalEl);
-        }
+        if (findXpw()) place();
+        else if (wrapper) { wrapper.insertAdjacentElement('beforebegin', row); }
+        else { panel.appendChild(row); }
+        setInterval(() => { if (panel.isConnected) place(); }, 1000);
 
-        calcBtn.addEventListener('click', () => { fetchAndDisplayBestTimes(totalEl, calcBtn); });
-
+        lolexAutoStats(panel, totalEl, ptEl);
         saveBtn.addEventListener('click', () => {
             saveTimesAsImage(saveBtn, totalEl.textContent || '');
         });
@@ -1761,7 +2137,7 @@
         fovOn: false, fov: 100,
         flipX: false, flipY: false, rot: 0, spin: 0, filter: 'none', pixel: 100,
         target: 'me', head: 1, hand: 1, foot: 1,
-        replayOn: false, replayMin: 60, replayMbps: 4, replayUI: true,
+        replayOn: false, replayMin: 60, replayMbps: 4, replayUI: true, replayQ: 'standard', replayFmt: 'mp4',
     };
     try { Object.assign(M, JSON.parse(localStorage.getItem(MODS_KEY) || '{}')); } catch (_) {}
     // 一人称視点は固定設定(ON/OFFのみ)・FOVはゲーム標準のまま
@@ -1820,7 +2196,7 @@
         const name = document.createElement('span'); name.className = 'qm-name';
         const send = (src, type) => src.dispatchEvent(new Event(type, { bubbles: true }));
         if (kind === 'fn') {
-            if (!getStoredBool(STORAGE.YT_ENABLED, true)) return null;
+            if (!getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) return null;
             const btn = document.createElement('button'); btn.className = 'qm-btn'; btn.type = 'button';
             name.textContent = b(); btn.innerHTML = '<i class="fas fa-music"></i>'; btn.addEventListener('click', a);
             row.appendChild(name); row.appendChild(btn); return row;
@@ -1965,24 +2341,27 @@
     const modsIsMain = r => r.domElement && r.domElement.isConnected && r.domElement.clientWidth >= window.innerWidth * 0.8;
 
     // ---------- 自分のプレイヤーを特定 ----------
+    let _lpSticky = null;   // 一度自分だと確定したプレイヤーは、見失っても保持する(他人に切り替わらないように)
     function modsLocalPlayer(scene, camera) {
-        const T = modsT, off = new T.Vector3(), v = new T.Vector3();
-        let best = null, bestErr = 1.5;
+        const T = modsT, v = new T.Vector3(), off = new T.Vector3(), q = new T.Vector3();
+        const errOf = (o) => {
+            // ゲームの三人称カメラは(0,3,-7)の位置から、後ろに物があると同じ向きのまま手前に寄る。
+            // → カメラは「プレイヤーからその線分上のどこか」にあるはず。線分までの距離を誤差とする
+            v.set(0, 3, -7).applyEuler(o.input.direction);
+            off.copy(camera.position).sub(o.position);
+            const t = Math.max(0.02, Math.min(1.05, off.dot(v) / v.lengthSq()));
+            return q.copy(v).multiplyScalar(t).distanceTo(off);
+        };
+        const alive = (o) => o && o.parent === scene && o.isPlayer && o.input && o.input.direction;
+        if (alive(_lpSticky) && errOf(_lpSticky) < 0.6) return _lpSticky;
+        let best = null, bestErr = 0.6;
         for (const o of scene.children) {
             if (!o.isPlayer || !o.input || !o.input.direction) continue;
-            v.set(0, 3, -7).applyEuler(o.input.direction);          // ゲームの三人称カメラのオフセット
-            off.copy(camera.position).sub(o.position);
-            const err = off.distanceTo(v);
+            const err = errOf(o);
             if (err < bestErr) { bestErr = err; best = o; }
         }
-        if (best) return best;
-        let bd = 1.5;                                                  // 一人称などでカメラが体の近くにある場合
-        for (const o of scene.children) {
-            if (!o.isPlayer) continue;
-            const d = o.position.distanceTo(camera.position);
-            if (d < bd) { bd = d; best = o; }
-        }
-        return best;
+        if (best) _lpSticky = best;
+        return best || (alive(_lpSticky) ? _lpSticky : null);
     }
 
     // ---------- 一人称視点 ----------
@@ -2017,6 +2396,7 @@
     // ---------- 骨スケール(頭・手・足) ----------
     const MODS_GROUPS = [['head', /head$/i], ['hand', /hand$/i], ['foot', /foot$/i]];
     let _bonesEver = false;
+    const _boneTouched = new Set();
     function modsBoneGroups(p) {
         if (p.__lolexBones) return p.__lolexBones;
         const g = { head: [], hand: [], foot: [] };
@@ -2044,10 +2424,19 @@
         for (const p of list) {
             const g = modsBoneGroups(p);
             const isMe = p === lp;
+            _boneTouched.add(p);
             for (const k of ['head', 'hand', 'foot']) {
                 const f = (k === 'head' && fpvHead && isMe) ? 0.001 : M[k];
                 for (const b of g[k]) if (f !== 1 || b.__lxLast) modsSetBone(b, f);
             }
+        }
+        // 対象から外れた(別人と誤認していた/対象を「自分だけ」に戻した)プレイヤーの骨は元の大きさに戻す
+        for (const p of Array.from(_boneTouched)) {
+            if (list.indexOf(p) !== -1) continue;
+            if (!p.parent) { _boneTouched.delete(p); continue; }
+            const g = modsBoneGroups(p);
+            for (const k of ['head', 'hand', 'foot']) for (const b of g[k]) if (b.__lxLast) modsSetBone(b, 1);
+            _boneTouched.delete(p);
         }
         if (active) _bonesEver = true;
     }
@@ -2104,10 +2493,17 @@
 
     // ---------- インスタントリプレイ ----------
     const rp = { canvas: null, stream: null, comp: null, cctx: null, ov: null, octx: null, lastOv: 0,
-                 compose: false, frames: 0, startedAt: 0, slots: [], stagger: null, tick: null };
-    const RP_FPS = 60, RP_OV_FPS = 20;
-    const rpMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-        .find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
+                 compose: false, frames: 0, lastFrame: 0, startedAt: 0, slots: [], stagger: null, tick: null };
+    // 画質プリセット: 録画の負荷(エンコード+コピー)は「解像度×fps」にほぼ比例するので、既定は軽め
+    const RP_Q = { light: { fps: 30, scale: 0.5, ov: 8 }, standard: { fps: 30, scale: 0.75, ov: 10 }, high: { fps: 60, scale: 1, ov: 20 } };
+    const rpQ = () => RP_Q[M.replayQ] || RP_Q.standard;
+    // H.264(多くのPCでハード圧縮)を最優先。VP9のソフト圧縮が一番重いので最後に回す
+    const rpSup = (list) => list.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
+    const rpMp4  = rpSup(['video/mp4;codecs=avc1', 'video/mp4;codecs=h264', 'video/mp4']);
+    const rpWebm = rpSup(['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm']);   // H.264入りWebMは再生できないプレイヤーが多いので避ける
+    const rpPickMime = () => (M.replayFmt === 'webm' || window.__lolexAudio ? (rpWebm || rpMp4) : (rpMp4 || rpWebm));   // MP4が使えない環境は自動でWebM
+    let rpMime = rpPickMime();
+    const rpExt = () => (rpMime && rpMime.indexOf('mp4') !== -1 ? 'mp4' : 'webm');
 
     function rpEffOpacity(e0) {
         let o = 1;
@@ -2170,20 +2566,24 @@
         Array.from(document.body.children).forEach(el => rpWalk(el, k));
     }
     function rpComposeFrame() {
-        const c = rp.canvas, w = c.width, h = c.height;
-        if (rp.comp.width !== w || rp.comp.height !== h) { rp.comp.width = w; rp.comp.height = h; }
-        rp.cctx.drawImage(c, 0, 0);                    // 描画直後なのでWebGLの中身が読める
+        const q = rpQ(), now = performance.now();
+        if (now - rp.lastFrame < 1000 / q.fps - 3) return;   // 録画fpsに間引く(60fps描画でも30fps録画なら半分で済む)
+        rp.lastFrame = now;
+        const c = rp.canvas, W = rp.comp.width, H = rp.comp.height;   // 録画中は映像サイズを固定(途中で変わるとMP4が壊れる)
+        const k = Math.min(W / c.width, H / c.height), w = Math.round(c.width * k), h = Math.round(c.height * k), x0 = Math.round((W - w) / 2), y0 = Math.round((H - h) / 2);
+        if (x0 || y0) rp.cctx.clearRect(0, 0, W, H);
+        rp.cctx.drawImage(c, x0, y0, w, h);            // 描画直後なのでWebGLの中身が読める
         if (M.replayUI) {
-            const now = performance.now();
-            if (now - rp.lastOv >= 1000 / RP_OV_FPS) { rp.lastOv = now; rpUpdateOverlay(); }
-            rp.cctx.drawImage(rp.ov, 0, 0);
+            if (now - rp.lastOv >= 1000 / q.ov) { rp.lastOv = now; rpUpdateOverlay(); }
+            rp.cctx.drawImage(rp.ov, x0, y0, w, h);
         }
         rp.frames++;
     }
     function rpStartSlot() {
         const chunks = [];
-        const rec = new MediaRecorder(rp.stream, { mimeType: rpMime, videoBitsPerSecond: M.replayMbps * 1e6 });
+        const rec = new MediaRecorder(rp.stream, { mimeType: rpMime, videoBitsPerSecond: M.replayMbps * 1e6 * Math.min(1, rpQ().scale * rpQ().scale * 1.3) });
         rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onerror = (e) => { console.warn('[LOL.ex replay] 録画エラー: 録り直します', e && e.error); if (rp.slots.some(x => x.rec === rec) && !rp.manual) setTimeout(rpRestart, 500); };   // エンコーダ失敗で録画が止まったままにならないように
         rec.start(1000);
         const slot = { rec, chunks, start: performance.now() };
         rp.slots.push(slot);
@@ -2196,24 +2596,26 @@
     function rpStopAll() {
         clearTimeout(rp.stagger); clearInterval(rp.tick);
         rp.slots.slice().forEach(rpStopSlot);
-        if (rp.stream) { rp.stream.getTracks().forEach(x => x.stop()); rp.stream = null; }
+        if (rp.stream) { rp.stream.getVideoTracks().forEach(x => x.stop()); rp.stream = null; }   // 音声トラックは使い回すので止めない
         rp.canvas = null;
     }
     function rpStartAll() {
         if ((!M.replayOn && !rp.manual) || !rpMime) return;
         rp.canvas = modsMainCanvas();
+        if (rp.compose && !M.replayUI && rpQ().scale >= 1) rp.compose = false;   // UI合成も縮小も不要なら、コピーせずキャンバスを直接録画
         if (!rp.canvas) { rp.stagger = setTimeout(rpStartAll, 1000); return; }
         try {
             if (rp.compose) {
                 rp.comp = rp.comp || document.createElement('canvas'); rp.cctx = rp.cctx || rp.comp.getContext('2d');
                 rp.ov = rp.ov || document.createElement('canvas'); rp.octx = rp.octx || rp.ov.getContext('2d');
-                rp.comp.width = rp.canvas.width; rp.comp.height = rp.canvas.height; rp.frames = 0;
-                rp.stream = rp.comp.captureStream(RP_FPS);
+                rp.comp.width = Math.max(2, Math.round(rp.canvas.width * rpQ().scale)); rp.comp.height = Math.max(2, Math.round(rp.canvas.height * rpQ().scale)); rp.frames = 0;
+                rp.stream = rp.comp.captureStream(rpQ().fps);
             } else {
-                rp.stream = rp.canvas.captureStream(RP_FPS);
+                rp.stream = rp.canvas.captureStream(rpQ().fps);
             }
+            if (window.__lolexAudio) window.__lolexAudio.dest.stream.getAudioTracks().forEach(tr => rp.stream.addTrack(tr));
         } catch (e) { console.error('[LOL.ex replay]', e); return; }
-        rp.startedAt = performance.now();
+        rp.startedAt = performance.now(); rp.size = rp.canvas.width + 'x' + rp.canvas.height;
         rpStartSlot();
         if (!rp.manual) rp.stagger = setTimeout(() => { if (M.replayOn) rpStartSlot(); }, M.replayMin * 1000);
         rp.tick = setInterval(rpTick, 1000);
@@ -2221,6 +2623,7 @@
     function rpRestart() { rpStopAll(); rp.compose = true; rpStartAll(); }
     function rpTick() {
         if (!rp.canvas || !rp.canvas.isConnected) { if (rp.manual) { rpManualStop(true); } else rpRestart(); return; }
+        if (!rp.compose && !rp.manual && rp.size !== rp.canvas.width + 'x' + rp.canvas.height) { rpRestart(); return; }   // 直接録画は画面サイズが変わったら録り直す
         if (rp.compose && rp.frames === 0 && performance.now() - rp.startedAt > 5000) {
             console.warn('[LOL.ex replay] 合成フレームが来ないため、キャンバスのみ録画に切り替えます');
             rpStopAll(); rp.compose = false; rpStartAll(); return;
@@ -2229,21 +2632,139 @@
         if (!rp.manual) for (const s of rp.slots.slice()) if (now - s.start >= M.replayMin * 2000) { rpStopSlot(s); rpStartSlot(); }
         modsUpdateReplayStatus();
     }
+    // ---------- MP4の整形: ブラウザが出す「細切れMP4」を、長さ・シークバーが正しく出る通常のMP4に直す ----------
+    function rpFixMp4(buf) {
+        const u = new Uint8Array(buf), dv = new DataView(buf);
+        const rd32 = (o) => dv.getUint32(o), rd64 = (o) => dv.getUint32(o) * 4294967296 + dv.getUint32(o + 4);
+        const type = (o) => String.fromCharCode(u[o + 4], u[o + 5], u[o + 6], u[o + 7]);
+        const kids = (o, end) => { const r = []; while (o + 8 <= end) { let sz = rd32(o), h = 8; if (sz === 1) { sz = rd64(o + 8); h = 16; } else if (sz === 0) sz = end - o; if (sz < h || o + sz > end) break; r.push({ t: type(o), o, h, e: o + sz }); o += sz; } return r; };
+        const find = (o, end, t) => kids(o, end).find(k => k.t === t);
+        const top = kids(0, u.length);
+        const ftyp = top.find(b => b.t === 'ftyp'), moov = top.find(b => b.t === 'moov');
+        if (!ftyp || !moov || top.some(b => b.t === 'moof') === false) return buf;      // 細切れMP4でなければそのまま
+        const traks = kids(moov.o + moov.h, moov.e).filter(k => k.t === 'trak');
+        if (traks.length !== 1) return buf;                                              // 映像1本だけ対応
+        const mvex = find(moov.o + moov.h, moov.e, 'mvex');
+        let tr = { dur: 0, size: 0, flags: 0 };
+        if (mvex) { const t = find(mvex.o + mvex.h, mvex.e, 'trex'); if (t) { const p = t.o + 8; tr = { dur: rd32(p + 12), size: rd32(p + 16), flags: rd32(p + 20) }; } }
+        // サンプル収集
+        const samples = [];
+        for (const mf of top.filter(b => b.t === 'moof')) {
+            for (const traf of kids(mf.o + mf.h, mf.e).filter(k => k.t === 'traf')) {
+                const tfhd = find(traf.o + traf.h, traf.e, 'tfhd'); if (!tfhd) continue;
+                const tf = rd32(tfhd.o + 8) & 0xffffff; let p = tfhd.o + 16, base = mf.o;
+                if (tf & 1) { base = rd64(p); p += 8; } if (tf & 2) p += 4;
+                const dDur = (tf & 8) ? rd32(p) : tr.dur; if (tf & 8) p += 4;
+                const dSize = (tf & 0x10) ? rd32(p) : tr.size; if (tf & 0x10) p += 4;
+                const dFlags = (tf & 0x20) ? rd32(p) : tr.flags;
+                for (const trun of kids(traf.o + traf.h, traf.e).filter(k => k.t === 'trun')) {
+                    const ver = u[trun.o + 8], fl = rd32(trun.o + 8) & 0xffffff; let q = trun.o + 12;
+                    const n = rd32(q); q += 4; let off = base;
+                    if (fl & 1) { off = base + dv.getInt32(q); q += 4; } else if (samples.length) off = samples[samples.length - 1].off + samples[samples.length - 1].size;
+                    let first = null; if (fl & 4) { first = rd32(q); q += 4; }
+                    for (let i = 0; i < n; i++) {
+                        const s = { dur: dDur, size: dSize, flags: dFlags, cto: 0, off };
+                        if (fl & 0x100) { s.dur = rd32(q); q += 4; } if (fl & 0x200) { s.size = rd32(q); q += 4; }
+                        if (fl & 0x400) { s.flags = rd32(q); q += 4; } else if (i === 0 && first !== null) s.flags = first;
+                        if (fl & 0x800) { s.cto = ver ? dv.getInt32(q) : rd32(q); q += 4; }
+                        samples.push(s); off += s.size;
+                    }
+                }
+            }
+        }
+        if (!samples.length) return buf;
+        // 書き出しヘルパー
+        const cat = (arrs) => { let n = 0; arrs.forEach(a => n += a.length); const r = new Uint8Array(n); let p = 0; arrs.forEach(a => { r.set(a, p); p += a.length; }); return r; };
+        const be32 = (v) => new Uint8Array([v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255]);
+        const box = (t, ...parts) => { const body = cat(parts); return cat([be32(body.length + 8), new TextEncoder().encode(t), body]); };
+        const full = (t, ver, ...parts) => box(t, new Uint8Array([ver, 0, 0, 0]), ...parts);
+        // 通常MP4用のテーブル
+        const N = samples.length;
+        let total = 0; samples.forEach(s => total += s.dur);
+        const stts = []; for (const s of samples) { const l = stts[stts.length - 1]; if (l && l[1] === s.dur) l[0]++; else stts.push([1, s.dur]); }
+        const stss = []; samples.forEach((s, i) => { if (!(s.flags & 0x10000)) stss.push(i + 1); });
+        const neg = samples.some(s => s.cto < 0), hasCto = samples.some(s => s.cto !== 0);
+        const ctts = []; for (const s of samples) { const l = ctts[ctts.length - 1]; if (l && l[1] === s.cto) l[0]++; else ctts.push([1, s.cto]); }
+        const tabs = { stts: full('stts', 0, be32(stts.length), ...stts.map(r => cat([be32(r[0]), be32(r[1] >>> 0)]))),
+            stsc: full('stsc', 0, be32(1), be32(1), be32(N), be32(1)),
+            stsz: full('stsz', 0, be32(0), be32(N), ...samples.map(s => be32(s.size))),
+            stss: stss.length < N ? full('stss', 0, be32(stss.length), ...stss.map(be32)) : null,
+            ctts: hasCto ? full('ctts', neg ? 1 : 0, be32(ctts.length), ...ctts.map(r => cat([be32(r[0]), be32(r[1] >>> 0)]))) : null };
+        // moov を作り直す(stblを差し替え、mvexを外し、長さを書き込む)
+        const mvhdK = find(moov.o + moov.h, moov.e, 'mvhd');
+        const mvVer = u[mvhdK.o + 8], mvTs = rd32(mvhdK.o + 8 + 4 + (mvVer ? 16 : 8));
+        const trakK = traks[0], mdia = find(trakK.o + trakK.h, trakK.e, 'mdia'), mdhdK = find(mdia.o + mdia.h, mdia.e, 'mdhd');
+        const mdVer = u[mdhdK.o + 8], mdTs = rd32(mdhdK.o + 8 + 4 + (mdVer ? 16 : 8));
+        const movDur = Math.round(total * mvTs / mdTs);
+        let stcoPos = -1;
+        const rebuild = (k, path) => {
+            const raw = u.subarray(k.o, k.e);
+            const patchDur = (hdr, ver, tsOff, dur) => { const c = raw.slice(); const d = new DataView(c.buffer); const p = k.h + 4 + (ver ? 16 : 8) + tsOff; if (ver) { d.setUint32(p, Math.floor(dur / 4294967296)); d.setUint32(p + 4, dur >>> 0); } else d.setUint32(p, dur); return c; };
+            if (k.t === 'mvhd') return patchDur(0, mvVer, 4, movDur);
+            if (k.t === 'mdhd') return patchDur(0, mdVer, 4, total);
+            if (k.t === 'tkhd') { const ver = u[k.o + 8]; const c = raw.slice(); const d = new DataView(c.buffer); const p = k.h + 4 + (ver ? 16 : 8) + 4 + 4; /* track_ID(4)+reserved(4) → duration */ if (ver) { d.setUint32(p, Math.floor(movDur / 4294967296)); d.setUint32(p + 4, movDur >>> 0); } else d.setUint32(p, movDur); return c; }
+            if (k.t === 'stbl') {
+                const keep = kids(k.o + k.h, k.e).filter(c => ['stsd'].indexOf(c.t) !== -1).map(c => u.subarray(c.o, c.e));
+                const co = full('stco', 0, be32(1), be32(0));
+                const parts = [...keep, tabs.stts, ...(tabs.ctts ? [tabs.ctts] : []), tabs.stsc, tabs.stsz, ...(tabs.stss ? [tabs.stss] : []), co];
+                const out = box('stbl', ...parts);
+                stcoPos = { stbl: out, co };   // 後でオフセットを書く
+                return out;
+            }
+            if (['moov', 'trak', 'mdia', 'minf'].indexOf(k.t) !== -1) {
+                const parts = kids(k.o + k.h, k.e).filter(c => c.t !== 'mvex').map(c => rebuild(c));
+                return box(k.t, ...parts);
+            }
+            return raw;
+        };
+        let newMoov = rebuild(moov);
+        const ftypB = u.subarray(ftyp.o, ftyp.e);
+        const mdatStart = ftypB.length + newMoov.length + 8;
+        // stco のオフセットを書き込む(stcoは末尾付近の固定位置にある)
+        const idx = (() => { const key = [0x73, 0x74, 0x63, 0x6f]; for (let i = newMoov.length - 8; i >= 0; i--) if (newMoov[i] === key[0] && newMoov[i + 1] === key[1] && newMoov[i + 2] === key[2] && newMoov[i + 3] === key[3]) return i; return -1; })();
+        if (idx < 0) return buf;
+        new DataView(newMoov.buffer, newMoov.byteOffset).setUint32(idx + 12, mdatStart);
+        // mdat 本体
+        let dataLen = 0; samples.forEach(s => dataLen += s.size);
+        const data = new Uint8Array(dataLen); let w = 0;
+        for (const s of samples) { data.set(u.subarray(s.off, s.off + s.size), w); w += s.size; }
+        return cat([ftypB, newMoov, be32(dataLen + 8), new TextEncoder().encode('mdat'), data]).buffer;
+    }
     async function rpSave() {
+        if (rp.saving) return;                      // 連打で二重に保存・録り直しが走らないように
         if (!rp.slots.length) { modsToast(t('modsReplayNotRec')); return; }
+        rp.saving = true;
+        try { await rpSaveInner(); } finally { rp.saving = false; }
+    }
+    async function rpSaveInner() {
         const slot = rp.slots.reduce((a, b) => (a.start <= b.start ? a : b));
         const sec = Math.round((performance.now() - slot.start) / 1000);
-        await new Promise(res => {
-            const prev = slot.rec.ondataavailable;
-            slot.rec.ondataavailable = e => { prev && prev(e); slot.rec.ondataavailable = prev; res(); };
-            try { slot.rec.requestData(); } catch (_) { res(); }
-            setTimeout(res, 1500);
-        });
-        const blob = new Blob(slot.chunks, { type: 'video/webm' });
+        if (rpExt() === 'mp4') {
+            // MP4は requestData() だと「いま書いている区切り」が出てこず、直前の数秒が欠ける。
+            // 一度止めて最後まで出し切り、すぐ録り直す(常時録画のとき)
+            await new Promise(res => {
+                slot.rec.addEventListener('stop', res, { once: true });
+                try { slot.rec.stop(); } catch (_) { res(); }
+                setTimeout(res, 3000);
+            });
+            rp.slots = rp.slots.filter(x => x !== slot);
+            if (!rp.manual && M.replayOn && rp.stream) rpStartSlot();
+        } else {
+            await new Promise(res => {
+                const prev = slot.rec.ondataavailable;
+                slot.rec.ondataavailable = e => { prev && prev(e); slot.rec.ondataavailable = prev; res(); };
+                try { slot.rec.requestData(); } catch (_) { res(); }
+                setTimeout(res, 1500);
+            });
+        }
+        let blob = new Blob(slot.chunks, { type: rpExt() === 'mp4' ? 'video/mp4' : 'video/webm' });
+        if (rpExt() === 'mp4') {   // 長さ・シークバーが正しく出る通常のMP4に整形(失敗したらそのまま保存)
+            try { blob = new Blob([rpFixMp4(await blob.arrayBuffer())], { type: 'video/mp4' }); } catch (e) { console.warn('[LOL.ex replay] MP4整形に失敗(そのまま保存します)', e); }
+        }
         const d = new Date(), p2 = n => String(n).padStart(2, '0');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `lolbeans-replay-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.webm`;
+        a.download = `lolbeans-replay-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.${rpExt()}`;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 30000);
         modsToast(`${t('modsReplaySaved')}: ${sec}s (${(blob.size / 1048576).toFixed(1)}MB)`);
@@ -2251,7 +2772,7 @@
     // 常に保存オフ時の手動録画
     function rpManualStart() {
         if (M.replayOn || rp.manual) return;
-        if (!rpMime) { modsToast('MediaRecorder/WebM 非対応'); return; }
+        if (!rpMime) { modsToast('MediaRecorder 非対応'); return; }
         rp.manual = true; rp.compose = true; rpStartAll();
         modsToast(t('modsReplayRecStarted')); modsUpdateReplayStatus();
     }
@@ -2332,6 +2853,73 @@
     }
     const _modsHookTimer = setInterval(() => { if (modsInstall()) clearInterval(_modsHookTimer); }, 20);
 
+
+    // ---------- 拡張機能との連携(拡張機能版のみ。ユーザースクリプトでは何も起きない) ----------
+    async function lolexAttachTabAudio(id) {
+        try {
+            const st = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: id } }, video: false });
+            if (window.__lolexAudio) { try { window.__lolexAudio.st.getTracks().forEach(x => x.stop()); window.__lolexAudio.ac.close(); } catch (_) {} }
+            const ac = new AudioContext(), src = ac.createMediaStreamSource(st), dest = ac.createMediaStreamDestination();
+            src.connect(dest); src.connect(ac.destination);   // タブ音声を奪うと無音になるので、聞こえる側にも流し直す
+            window.__lolexAudio = { ac, dest, st };
+            rpMime = rpPickMime(); rpRestart();
+            modsToast('音声録音: ON(WebMで保存されます)');
+        } catch (err) { console.warn('[LOL.ex audio]', err); modsToast('音声録音を開始できませんでした'); }
+    }
+    function lolexDetachTabAudio() {
+        const a = window.__lolexAudio; if (!a) return;
+        try { a.st.getTracks().forEach(x => x.stop()); a.dest.stream.getTracks().forEach(x => x.stop()); a.ac.close(); } catch (_) {}
+        window.__lolexAudio = null; rpMime = rpPickMime(); rpRestart(); modsToast('音声録音: OFF');
+    }
+    async function lolexToggleRec() {
+        const v = !M.replayOn;
+        if (v && rp.manual) await rpManualStop(true);
+        M.replayOn = v; if (v) { rp.compose = true; rpStartAll(); } else rpStopAll();
+        modsSave(); modsUpdateReplayStatus(); modsToast(`${t('modsReplayEnable')}: ${v ? 'ON' : 'OFF'}`);
+        const cb = document.getElementById('modsReplayOn'); if (cb) cb.checked = v;
+    }
+    function lolexStatus() {
+        let title = '', playing = false, vid = '', cur = 0, dur = 0, vol = 0;
+        try { const vd = player.getVideoData(); title = vd.title || ''; vid = vd.video_id || ''; playing = player.getPlayerState() === unsafeWindow.YT.PlayerState.PLAYING; cur = player.getCurrentTime() || 0; dur = player.getDuration() || 0; vol = player.getVolume(); } catch (_) {}
+        return { ver: SCRIPT_VERSION, title, playing, vid, cur, dur, vol, rec: !!M.replayOn, manual: !!rp.manual, audio: !!window.__lolexAudio };
+    }
+    window.addEventListener('message', (e) => {
+        if (e.source !== window || !e.data) return;
+        const d = e.data;
+        if (d.lolexAudioId) { lolexAttachTabAudio(d.lolexAudioId); return; }
+        if (d.lolexApply) {   // ポップアップ/他PCからの設定変更を即時反映
+            const a = d.lolexApply;
+            try {
+                if ('lolex-mods' in a) {
+                    const wasRec = M.replayOn;
+                    Object.assign(M, JSON.parse(a['lolex-mods'] || '{}'));
+                    if (M.replayOn !== wasRec) { if (M.replayOn) { rp.compose = true; rpStartAll(); } else rpStopAll(); modsUpdateReplayStatus(); }
+                    modsSyncPixel();
+                }
+                if ('lolex-mods-target' in a && (a['lolex-mods-target'] === 'me' || a['lolex-mods-target'] === 'all')) M.target = a['lolex-mods-target'];
+                if ('lolex-keydisplay-enabled' in a) refreshKeyDisplayVisibility();
+                if ('lolex-chat-translate' in a) chatTrApply();
+                if ('lolex-language' in a) { invalidateLangCache(); try { createSettings(); updateProfileUILang(); chatTrReset(); } catch (_) {} }
+                if ('lolex-primary-color' in a || 'lolex-secondary-color' in a) { applyColorTheme(getPrimaryColor(), getSecondaryColor()); try { updateCourseLabels(); } catch (_) {} }
+            } catch (err) { console.warn('[LOL.ex ext] apply failed', err); }
+            return;
+        }
+        if (!d.lolexCmd) return;
+        try {
+            switch (d.lolexCmd) {
+                case 'bgm-toggle': document.getElementById('yt-card-play')?.click(); break;
+                case 'bgm-next':   document.getElementById('yt-bar-next')?.click(); break;
+                case 'bgm-prev':   document.getElementById('yt-bar-prev')?.click(); break;
+                case 'save':       rpAction(); break;
+                case 'rec-toggle': lolexToggleRec(); break;
+                case 'audio-off':  lolexDetachTabAudio(); break;
+                case 'seek':       if (player && typeof d.arg === 'number') player.seekTo(d.arg, true); break;
+                case 'vol':        if (player && typeof d.arg === 'number') { player.setVolume(d.arg); try { localStorage.setItem(STORAGE.VOLUME, String(d.arg)); } catch (_) {} const v = document.getElementById('yt-card-volume'); if (v) v.value = d.arg; } break;
+                case 'status':     window.postMessage({ lolexStatus: lolexStatus() }, '*'); break;
+            }
+        } catch (err) { console.warn('[LOL.ex cmd]', err); }
+    });
+
     // ---------- ホットキー ----------
     window.addEventListener('keydown', (e) => {
         if (!e.altKey) return;
@@ -2342,7 +2930,7 @@
 
     // ---------- 起動 ----------
     (function modsBoot() {
-        if (!rpMime) { console.warn('[LOL.ex replay] MediaRecorder/WebM 非対応'); return; }
+        if (!rpMime) { console.warn('[LOL.ex replay] MediaRecorder 非対応'); return; }
         const go = () => { rp.compose = true; rpStartAll(); };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
@@ -2422,11 +3010,11 @@
             ['help_rec', 'fas fa-video', ja ? '録画 (リプレイ)' : 'Recording', ja ? [
                 "「常に保存」がオン: 直近の映像を常に保持します。Alt+S か「今すぐ保存」で保存します(長さは最低保持秒数〜その2倍)。",
                 "「常に保存」がオフ: ボタンか Alt+S で録画を開始し、もう一度押すと停止して保存します。",
-                "保存形式はWebMで、音は入りません。"
+                "保存形式はMP4(非対応のブラウザはWebM)で、音は入りません。"
             ] : [
                 "Always-on ON: the most recent footage is always kept. Alt+S or Save now saves it (length is between the minimum and twice that).",
                 "Always-on OFF: the button or Alt+S starts a recording; press again to stop and save.",
-                "Files are saved as WebM, without audio."
+                "Files are saved as MP4 (WebM on browsers without MP4 support), without audio."
             ]]
         ];
         return T.map(([key, icon, title, items]) => {
@@ -2450,6 +3038,8 @@
         const rl = document.createElement('legend'); rl.innerHTML = `<i class="fas fa-video"></i> ${t('modsReplayTitle')}`; rpFs.appendChild(rl);
         rpFs.appendChild(makeToggleRow('modsReplayOn', `<i class="fas fa-circle"></i>${t('modsReplayEnable')}`, M.replayOn));
         rpFs.appendChild(modsSelectRow('modsReplayMin', `<i class="fas fa-clock"></i>${t('modsReplayMin')}`, [[30, '30s'], [60, '60s'], [90, '90s'], [120, '120s']], M.replayMin));
+        rpFs.appendChild(modsSelectRow('modsReplayFmt', `<i class="fas fa-file-video"></i>${getLang() === 'ja' ? '保存形式' : 'File format'}`, [['mp4', 'MP4' + (rpMp4 ? '' : (getLang() === 'ja' ? ' (非対応→WebM)' : ' (unsupported → WebM)'))], ['webm', 'WebM']], M.replayFmt));
+        rpFs.appendChild(modsSelectRow('modsReplayQ', `<i class="fas fa-film"></i>${getLang() === 'ja' ? '画質(重いときは軽量)' : 'Quality (use Light if laggy)'}`, [['light', getLang() === 'ja' ? '軽量 (低解像度・30fps)' : 'Light (low res, 30fps)'], ['standard', getLang() === 'ja' ? '標準 (75%・30fps)' : 'Standard (75%, 30fps)'], ['high', getLang() === 'ja' ? '高画質 (等倍・60fps)' : 'High (full res, 60fps)']], M.replayQ));
         rpFs.appendChild(modsSelectRow('modsReplayMbps', `<i class="fas fa-tachometer-alt"></i>${t('modsReplayBitrate')}`, [[2, '2 Mbps'], [4, '4 Mbps'], [6, '6 Mbps'], [8, '8 Mbps']], M.replayMbps));
         rpFs.appendChild(makeToggleRow('modsReplayUI', `<i class="fas fa-layer-group"></i>${t('modsReplayUI')}`, M.replayUI));
         const sr = document.createElement('div'); sr.className = 'lolex-setting-row';
@@ -2641,7 +3231,9 @@
         bindCheck('modsReplayOn', async v => { if (v && rp.manual) await rpManualStop(true); M.replayOn = v; if (v) { rp.compose = true; rpStartAll(); } else rpStopAll(); modsUpdateReplayStatus(); });
         bindSel('modsReplayMin', v => { M.replayMin = parseInt(v); rpRestart(); });
         bindSel('modsReplayMbps', v => { M.replayMbps = parseInt(v); rpRestart(); });
-        bindCheck('modsReplayUI', v => { M.replayUI = v; });
+        bindSel('modsReplayFmt', v => { M.replayFmt = v; rpMime = rpPickMime(); rpRestart(); });
+        bindSel('modsReplayQ', v => { M.replayQ = v; rpRestart(); });
+        bindCheck('modsReplayUI', v => { M.replayUI = v; rpRestart(); });
         const sv = document.getElementById('modsReplaySave');
         if (sv && !sv.dataset.lxBound) { sv.dataset.lxBound = '1'; sv.addEventListener('click', rpAction); }
     }
@@ -2655,7 +3247,7 @@
     // ================================================================================================
     const CT = { cache: new Map(), pending: new Set(), queue: [], running: 0, targets: [], obs: null, timer: null, booted: false };
     const CT_MAX_CONCURRENT = 2, CT_CACHE_LIMIT = 500;
-    const chatTrOn = () => getStoredBool(STORAGE.CHAT_TR, true);
+    const chatTrOn = () => getStoredBool(STORAGE.CHAT_TR, !window.__LOLEX_EXT);
     const chatTrTarget = () => (getLang() === 'en' ? 'en' : 'ja');
 
     function chatTrHttpGet(url) {

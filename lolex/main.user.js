@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         LOL.ex ver1.02
+// @name         LOL.ex ver1.03
 // @namespace    http://tampermonkey.net/
-// @version      1.02
+// @version      1.03
 // @description  LOLBeans extension
 // @author       ユウキ / Yuki
 // @match        https://lolbeans.io/*
@@ -20,7 +20,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '1.02';
+    const SCRIPT_VERSION = '1.03';
 
     const STORAGE = {
         VIDEO:          'yt-videoId',
@@ -1929,6 +1929,17 @@
                 <label for="secondary-color-picker" class="setting-name"><i class="fas fa-circle" style="color:var(--secondary-color);"></i>${t('secondaryColor')}</label>
                 <input type="color" id="secondary-color-picker" value="${getSecondaryColor()}">
             </div>
+            <div class="lolex-btn-group" style="border-top:1px solid var(--col-border);padding-top:8px;margin-top:4px;">
+
+                <button id="color-reset-button" class="danger"><i class="fas fa-undo"></i> ${t('resetColors')}</button>
+            </div>
+        `;
+        container.appendChild(visualFs);
+
+        // ── 4b. 背景 ──
+        const bgFs = document.createElement('fieldset');
+        bgFs.innerHTML = `
+            <legend><i class="fas fa-image"></i> ${petL('背景', 'Background')}</legend>
             <div class="lolex-setting-row" style="border-bottom:none;">
                 <span class="setting-name"><i class="fas fa-image"></i>${t('backgroundColor')}</span>
             </div>
@@ -1946,6 +1957,13 @@
                 <label for="bgForestToggle" class="setting-name"><i class="fas fa-tree"></i>${t('bgForest')}</label>
                 <label class="switch"><input type="checkbox" id="bgForestToggle" ${lolexForestOn() ? 'checked' : ''}><span class="slider-toggle"></span></label>
             </div>
+        `;
+        container.appendChild(bgFs);
+
+        // ── 4c. ペット ──
+        const petFs = document.createElement('fieldset');
+        petFs.innerHTML = `
+            <legend><i class="fas fa-paw"></i> ${petL('ペット', 'Pet')}</legend>
             <div class="lolex-setting-row">
                 <label for="petToggle" class="setting-name"><i class="fas fa-paw"></i>${petL('ペットを育てる(一緒にプレイすると進化)', 'Raise a pet (evolves as you play)')}</label>
                 <label class="switch"><input type="checkbox" id="petToggle" ${petOn() ? 'checked' : ''}><span class="slider-toggle"></span></label>
@@ -1955,11 +1973,12 @@
                 <label class="switch"><input type="checkbox" id="petInGameToggle" ${petInGame() ? 'checked' : ''}><span class="slider-toggle"></span></label>
             </div>
             <div class="lolex-btn-group" style="border-top:1px solid var(--col-border);padding-top:8px;margin-top:4px;">
+
                 <button id="pet-reset-button" class="muted">${petL('ペットをたまごに戻す', 'Reset pet to an egg')}</button>
-                <button id="color-reset-button" class="danger"><i class="fas fa-undo"></i> ${t('resetColors')}</button>
             </div>
+            <div class="lolex-note">${petL('一緒にプレイした時間で進化します(最終進化は1000時間)。タップすると反応します。', 'Evolves as you play together (final form at 1000 hours). Tap it to interact.')}</div>
         `;
-        container.appendChild(visualFs);
+        container.appendChild(petFs);
 
         // ── 5. キー/マウス入力表示 ──
         const kdFs = document.createElement('fieldset');
@@ -2070,14 +2089,175 @@
         const chatNote = document.createElement('div'); chatNote.className = 'lolex-note'; chatNote.textContent = t('chatTrNote'); chatFs.appendChild(chatNote);
         container.appendChild(chatFs);
 
+        // ── 設定のバックアップ(書き出し / 読み込み) ──
+        const backupFs = document.createElement('fieldset');
+        backupFs.innerHTML = `
+            <legend><i class="fas fa-save"></i> ${petL('設定のバックアップ', 'Settings backup')}</legend>
+            <div class="lolex-btn-group">
+                <button id="lolex-export-btn" class="accent" type="button"><i class="fas fa-download"></i> ${petL('設定を書き出す', 'Export settings')}</button>
+                <button id="lolex-import-btn" type="button"><i class="fas fa-upload"></i> ${petL('設定を読み込む', 'Import settings')}</button>
+                <input type="file" id="lolex-import-file" accept="application/json,.json" style="display:none">
+            </div>
+            <div class="lolex-note">${petL('色・キー表示・各種ON/OFFなどの設定をファイルに保存して、別の端末やブラウザに引き継げます。ペットの育成状況も含まれます。背景の写真は含まれません。', 'Save your settings (colors, key display, toggles, etc.) to a file and move them to another device or browser. Your pet progress is included; background photos are not.')}</div>
+        `;
+        container.appendChild(backupFs);
+        setTimeout(() => {
+            const isMine = (k) => /^(lolex|stopAirMove_|lolbeans-lang)/.test(k);
+            document.getElementById('lolex-export-btn')?.addEventListener('click', () => {
+                const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isMine(k)) data[k] = localStorage.getItem(k); } } catch (_) {}
+                const blob = new Blob([JSON.stringify({ app: 'LOL.ex', version: SCRIPT_VERSION, data }, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lolex-settings.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            });
+            const fileIn = document.getElementById('lolex-import-file');
+            document.getElementById('lolex-import-btn')?.addEventListener('click', () => fileIn?.click());
+            fileIn?.addEventListener('change', async () => {
+                const f = fileIn.files && fileIn.files[0]; if (!f) return;
+                try {
+                    const j = JSON.parse(await f.text());
+                    if (!j || j.app !== 'LOL.ex' || typeof j.data !== 'object') throw new Error('format');
+                    let n = 0; Object.entries(j.data).forEach(([k, v]) => { if (isMine(k) && typeof v === 'string') { localStorage.setItem(k, v); n++; } });
+                    alert(petL(`${n}件の設定を読み込みました。ページを再読み込みします。`, `Imported ${n} settings. The page will reload.`));
+                    location.reload();
+                } catch (_) { alert(petL('読み込めませんでした。LOL.exの設定ファイルを選んでください。', 'Could not import. Please choose a LOL.ex settings file.')); }
+                fileIn.value = '';
+            });
+        }, 0);
+
         const modsList = modsBuildSettings(container);
-        const fsList = [[updateFs,'update'],[langFs,'lang'],[gameFs,'airmove'],[courseFs,'course'],[visualFs,'visual'],[kdFs,'keydisplay'],[ytFs,'yt'],[btFs,'besttimes'],[chatFs,'chattr'],...modsList,...lolexBuildHelp(container)];
+        const fsList = [[updateFs,'update'],[langFs,'lang'],[gameFs,'airmove'],[courseFs,'course'],[visualFs,'visual'],[bgFs,'bg'],[petFs,'pet'],[kdFs,'keydisplay'],[ytFs,'yt'],[btFs,'besttimes'],[chatFs,'chattr'],[backupFs,'backup'],...modsList,...lolexBuildHelp(container)];
         fsList.forEach(([fs, key]) => makeCollapsibleFieldset(fs, key));
         lolexApplySettingsCategories(container, fsList);
 
-        panel.appendChild(container);
+        lolexMountSettingsModal(panel, container);
         renderKeyDisplayChips();
         bindSettingsEvents();
+    }
+
+    // ---------- LOL.ex 設定を専用の大きな画面(左メニュー+検索)で開く ----------
+    const LOLEX_ICON_URI = 'data:image/png;base64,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';
+    function lolexMountSettingsModal(panel, container) {
+        if (!document.getElementById('lolex-modal-style')) {
+            const st = document.createElement('style'); st.id = 'lolex-modal-style';
+            st.textContent = [
+                '#lolex-modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);}',
+                '#lolex-modal.open{display:flex;}',
+                '#lolex-modal-win{width:min(1240px,95vw);height:min(880px,92vh);display:flex;flex-direction:column;background:var(--col-bg);color:var(--col-text);border:1px solid var(--col-border);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden;font-family:inherit;}',
+                '#lolex-modal-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--col-border);background:var(--col-surface);}',
+                '#lolex-modal-title{font-weight:800;font-size:1.05em;color:var(--col-text);white-space:nowrap;}',
+                '#lolex-modal-search{flex:1;max-width:360px;margin-left:auto;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--col-border);background:var(--input-bg,#1c1c26);color:var(--col-text);font-size:14px;outline:none;}',
+                '#lolex-modal-search:focus{border-color:var(--secondary-color);}',
+                '#lolex-modal-close{width:34px;height:34px;border-radius:8px;border:1px solid var(--col-border);background:transparent;color:var(--col-text);font-size:18px;cursor:pointer;}',
+                '#lolex-modal-close:hover{border-color:var(--primary-color);color:var(--primary-color);}',
+                '#lolex-modal-body{flex:1;min-height:0;display:flex;}',
+                '#lolex-modal-side{width:190px;flex:0 0 190px;overflow-y:auto;padding:10px 8px;border-right:1px solid var(--col-border);background:var(--col-surface);}',
+                '#lolex-modal-content{flex:1;min-width:0;overflow-y:auto;padding:16px;}',
+                '#lolex-modal .lolex-cat-bar{display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;position:static;margin:0;border:none;background:transparent;}',
+                '#lolex-modal .lolex-cat-bar button{width:100%;text-align:left;padding:10px 12px;border:none;border-left:3px solid transparent;border-radius:8px;white-space:nowrap;}',
+                '#lolex-modal .lolex-cat-bar button:hover{background:rgba(255,255,255,.05);}',
+                '#lolex-modal .lolex-cat-bar button.active{border-left-color:var(--primary-color);background:rgba(255,255,255,.07);}',
+                '#lolex-modal #lolex-settings{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));}',
+                '#lolex-modal #lolex-settings[data-cat="info"]{grid-template-columns:repeat(2,minmax(0,1fr));}',
+
+                /* ===== フラット表示: カード枠・折りたたみをやめ、見出し+行のリストにする ===== */
+                '#lolex-modal #lolex-settings,#lolex-modal #lolex-settings[data-cat]{display:block !important;max-width:780px;margin:0 auto;}',
+                '#lolex-modal #lolex-settings > fieldset{border:none !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important;margin:0 0 30px !important;padding:0 !important;}',
+                '#lolex-modal #lolex-settings > fieldset:hover{border-color:transparent;}',
+                '#lolex-modal #lolex-settings legend{float:none !important;display:flex !important;align-items:center;gap:8px;width:100% !important;padding:0 2px 10px !important;margin:0 0 4px !important;background:transparent !important;border:none !important;border-bottom:2px solid var(--primary-color) !important;font-size:1.05em !important;font-weight:800 !important;color:var(--col-text) !important;cursor:default !important;pointer-events:none;}',
+                '#lolex-modal #lolex-settings legend .legend-arrow{display:none !important;}',
+                '#lolex-modal #lolex-settings fieldset.lolex-collapsed .lolex-fs-body{max-height:none !important;opacity:1 !important;overflow:visible !important;display:block !important;}',
+                '#lolex-modal #lolex-settings .lolex-setting-row{padding:14px 4px !important;min-height:52px;border-bottom:1px solid var(--col-border) !important;}',
+                '#lolex-modal #lolex-settings .lolex-setting-row:hover{background:transparent;box-shadow:none;}',
+                '#lolex-modal #lolex-settings .lolex-setting-row .setting-name{font-size:1em;font-weight:600;}',
+                '#lolex-modal #lolex-settings .lolex-btn-group{padding:12px 0 !important;}',
+                '#lolex-modal #lolex-settings .lolex-note{padding:8px 2px 4px !important;font-size:.85em;}',
+                '#lolex-modal #lolex-modal-cat{font-size:1.5em;font-weight:900;margin:0 auto 18px;max-width:780px;color:var(--col-text);}',
+                '#lolex-modal .lolex-cat-bar button.active{color:var(--col-text);}',
+                '#lolex-modal .lolex-cat-bar button.active i{color:var(--col-text);}',
+                /* ===== 角丸なし ===== */
+                '#lolex-modal,#lolex-modal *,#lolex-modal *::before,#lolex-modal *::after,#lolex-open-btn{border-radius:0 !important;}',
+                '#lolex-open-card{padding:18px;text-align:center;}',
+                '#lolex-open-btn{padding:12px 22px;font-size:15px;font-weight:800;border-radius:10px;border:2px solid var(--primary-color);background:var(--primary-color);color:#0d0d14;cursor:pointer;}',
+                '#lolex-open-btn:hover{filter:brightness(1.1);}',
+                '#lolex-open-card p{margin:10px 0 0;color:var(--col-sub);font-size:.85em;}',
+                '@media (max-width:700px){#lolex-modal-win{width:100vw;height:100vh;border-radius:0;}#lolex-modal-body{flex-direction:column;}#lolex-modal-side{width:auto;flex:0 0 auto;border-right:none;border-bottom:1px solid var(--col-border);padding:6px;overflow-x:auto;overflow-y:hidden;}#lolex-modal .lolex-cat-bar{flex-direction:row;}#lolex-modal .lolex-cat-bar button{width:auto;flex:0 0 auto;border-left:none;border-bottom:3px solid transparent;border-radius:6px;}#lolex-modal .lolex-cat-bar button.active{border-bottom-color:var(--primary-color);}#lolex-modal-search{max-width:none;min-width:0;}#lolex-modal #lolex-settings,#lolex-modal #lolex-settings[data-cat]{grid-template-columns:minmax(0,1fr);}#lolex-modal-content{padding:10px;}}'
+            ].join('');
+            document.head.appendChild(st);
+        }
+        let modal = document.getElementById('lolex-modal');
+        if (!modal) {
+            modal = document.createElement('div'); modal.id = 'lolex-modal';
+            modal.innerHTML = '<div id="lolex-modal-win"><div id="lolex-modal-head"><span id="lolex-modal-title"></span><input id="lolex-modal-search" type="search" autocomplete="off"><button id="lolex-modal-close" type="button" title="Esc">✕</button></div><div id="lolex-modal-body"><div id="lolex-modal-side"></div><div id="lolex-modal-content"></div></div></div>';
+            (document.body || document.documentElement).appendChild(modal);
+            const close = () => modal.classList.remove('open');
+            modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
+            modal.querySelector('#lolex-modal-close').addEventListener('click', close);
+            document.addEventListener('keydown', (e) => {
+                if (e.altKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyO') {
+                    const tg = e.target; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) && tg.id !== 'lolex-modal-search') return;
+                    e.preventDefault(); const o = modal.classList.toggle('open'); if (o) modal.querySelector('#lolex-modal-search')?.focus();
+                }
+            }, true);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open') && !document.getElementById('lolex-bg-modal')?.offsetParent) { close(); e.stopPropagation(); } }, true);
+            // 矢印キー(↑↓←→)でカテゴリ切り替え
+            document.addEventListener('keydown', (e) => {
+                if (!modal.classList.contains('open') || document.getElementById('lolex-bg-modal')?.offsetParent) return;
+                const dir = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+                if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
+                const t = e.target;
+                if (t && t.id !== 'lolex-modal-search' && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+                if (t && t.id === 'lolex-modal-search' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+                const btns = [...modal.querySelectorAll('#lolex-modal-side .lolex-cat-bar button')].filter(b => b.offsetParent);
+                if (btns.length < 2) return;
+                let i = btns.findIndex(b => b.classList.contains('active'));
+                if (i < 0) return;
+                i = (i + dir + btns.length) % btns.length;
+                btns[i].click(); btns[i].scrollIntoView({ block: 'nearest' });
+                e.preventDefault(); e.stopPropagation();
+            }, true);
+            modal.querySelector('#lolex-modal-search').addEventListener('input', (e) => {
+                const q = e.target.value.trim().toLowerCase();
+                const cont = document.getElementById('lolex-settings'); if (!cont) return;
+                if (!q) {
+                    cont.querySelectorAll(':scope > fieldset').forEach(fs => {
+                        (fs.querySelector(':scope > .lolex-fs-body') || fs).querySelectorAll(':scope > *').forEach(k => { if (k.tagName !== 'LEGEND') k.style.display = ''; });
+                        if (fs.dataset.lxReopen) { fs.classList.add('lolex-collapsed'); delete fs.dataset.lxReopen; }
+                    });
+                    let cur = 'info'; try { cur = localStorage.getItem('lolex-settings-cat') || 'info'; } catch (_) {}
+                    (modal.querySelector(`#lolex-modal-side button[data-cat="${cur}"]`) || modal.querySelector('#lolex-modal-side button'))?.click();
+                    return;
+                }
+                cont.dataset.cat = 'search';
+                modal.querySelectorAll('#lolex-modal-side button').forEach(b => b.classList.remove('active'));
+                cont.querySelectorAll(':scope > fieldset').forEach(fs => {
+                    const lg = fs.querySelector(':scope > legend'), body = fs.querySelector(':scope > .lolex-fs-body') || fs;
+                    const kids = Array.from(body.children);
+                    const titleHit = !!lg && lg.textContent.toLowerCase().includes(q);
+                    let any = titleHit;
+                    kids.forEach(k => { const hit = titleHit || k.textContent.toLowerCase().includes(q); k.style.display = hit ? '' : 'none'; if (hit) any = true; });
+                    fs.style.display = any ? '' : 'none';
+                    if (any && fs.classList.contains('lolex-collapsed')) { fs.classList.remove('lolex-collapsed'); fs.dataset.lxReopen = '1'; }
+                });
+                if (!cont.querySelector(':scope > fieldset:not([style*="display: none"])')) { /* 該当なし */ }
+            });
+        }
+        modal.querySelector('#lolex-modal-title').innerHTML = `<img src="${LOLEX_ICON_URI}" alt="" style="width:26px;height:26px;vertical-align:middle;margin:-3px 10px 0 0;">LOL.ex v${SCRIPT_VERSION} ${petL('設定', 'Settings')}`;
+        const search = modal.querySelector('#lolex-modal-search'); search.placeholder = petL('設定を検索', 'Search settings'); search.value = '';
+        const side = modal.querySelector('#lolex-modal-side'), content = modal.querySelector('#lolex-modal-content');
+        side.innerHTML = ''; content.innerHTML = '';
+        const bar = container.querySelector(':scope > .lolex-cat-bar');
+        if (bar) side.appendChild(bar);
+        content.appendChild(container);
+        container.querySelectorAll(':scope > fieldset.lolex-collapsed').forEach(fs => fs.classList.remove('lolex-collapsed'));
+        let ct = document.getElementById('lolex-modal-cat'); if (ct) ct.remove();
+        ct = document.createElement('div'); ct.id = 'lolex-modal-cat'; content.insertBefore(ct, container);
+        const setCat = () => { const a = side.querySelector('button.active'); ct.textContent = a ? a.textContent.trim() : petL('検索結果', 'Search results'); };
+        side.addEventListener('click', () => setTimeout(setCat, 0)); setTimeout(setCat, 0);
+        modal.querySelector('#lolex-modal-search').addEventListener('input', () => setTimeout(setCat, 0));
+        panel.innerHTML = '';
+        const card = document.createElement('div'); card.id = 'lolex-open-card';
+        card.innerHTML = `<img src="${LOLEX_ICON_URI}" alt="" style="display:block;width:56px;height:56px;margin:0 auto 12px;"><button id="lolex-open-btn" type="button"><i class="fas fa-cog"></i> ${petL('LOL.ex の設定を開く', 'Open LOL.ex settings')}</button><p>${petL('大きな画面で、カテゴリ別・検索つきで設定できます。<b>Alt+O</b> でもどこからでも開けます。', 'A larger window with categories and search. <b>Alt+O</b> opens it from anywhere.')}</p>`;
+        panel.appendChild(card);
+        card.querySelector('#lolex-open-btn').addEventListener('click', () => { modal.classList.add('open'); });
     }
 
     function bindSettingsEvents() {
@@ -2598,10 +2778,13 @@
     function modsMainCanvas() {
         const now = performance.now();
         if (_mainCanvasCache && _mainCanvasCache.isConnected && now - _mainCanvasAt < 500) return _mainCanvasCache;
-        let best = null, area = 0;
+        // 画面いっぱいに表示されているcanvas(=ゲーム本体)を最優先。ロビーのアバタープレビューなど小さいcanvasは、本体が無いときの代わりにしか使わない
+        let best = null, score = -1;
+        const full = window.innerWidth * 0.8;
         document.querySelectorAll('canvas').forEach(c => {
-            const a = c.clientWidth * c.clientHeight;
-            if (a > area && c.clientWidth > 300) { area = a; best = c; }
+            if (c.clientWidth <= 300 || c.id === 'lolex-minimap' || /^lolex/.test(c.id || '')) return;
+            const a = c.clientWidth * c.clientHeight + (c.clientWidth >= full ? 1e12 : 0);
+            if (a > score) { score = a; best = c; }
         });
         _mainCanvasCache = best; _mainCanvasAt = now;
         return best;
@@ -3118,48 +3301,190 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
         if (e.checkVisibility) return e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, opacityProperty: true, visibilityProperty: true });
         const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden';
     }
-    const rpIgnored = e => e.tagName === 'CANVAS' || e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.id === 'lolex-mods-toast';
+    const rpIgnored = e => e.tagName === 'OPTION' || e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.id === 'lolex-mods-toast';
     function rpSameOrigin(src) {
         try { const u = new URL(src, location.href); return u.origin === location.origin || u.protocol === 'data:' || u.protocol === 'blob:'; } catch (_) { return false; }
     }
+    const rpImgCache = new Map();
+    function rpGetImg(src) {
+        let ent = rpImgCache.get(src);
+        if (ent) return ent.ok ? ent.img : null;
+        ent = { img: new Image(), ok: false };
+        rpImgCache.set(src, ent);
+        if (rpImgCache.size > 150) rpImgCache.delete(rpImgCache.keys().next().value);
+        if (!rpSameOrigin(src)) ent.img.crossOrigin = 'anonymous';   // CORSが通る画像だけ使う(通らないと録画が壊れるので読み込み失敗扱い)
+        ent.img.onload = () => { ent.ok = true; };
+        ent.img.onerror = () => { ent.ok = false; };
+        ent.img.src = src;
+        return null;
+    }
+    function rpSplitTop(s) {
+        const out = []; let d = 0, cur = '';
+        for (const ch of s) { if (ch === '(') d++; else if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; }
+        if (cur.trim()) out.push(cur.trim());
+        return out;
+    }
+    function rpPath(o, x, y, w, h, r) { o.beginPath(); if (o.roundRect && r > 0) o.roundRect(x, y, w, h, r); else o.rect(x, y, w, h); }
+    function rpLinearGradient(o, arg, x, y, w, h) {
+        const parts = rpSplitTop(arg); let ang = 180;
+        const m0 = parts[0] || '';
+        if (/^to\s/.test(m0)) {
+            const map = { 'top': 0, 'right': 90, 'bottom': 180, 'left': 270, 'top right': 45, 'right top': 45, 'bottom right': 135, 'right bottom': 135, 'bottom left': 225, 'left bottom': 225, 'top left': 315, 'left top': 315 };
+            const d = m0.replace(/^to\s+/, '').trim(); ang = map[d] != null ? map[d] : 180; parts.shift();
+        } else if (/^-?[\d.]+(deg|turn|rad)/.test(m0)) {
+            const v = parseFloat(m0); ang = /turn/.test(m0) ? v * 360 : /rad/.test(m0) ? v * 180 / Math.PI : v; parts.shift();
+        }
+        const th = ang * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th);
+        const L = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2;
+        const g = o.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2);
+        const stops = parts.map(p => { const m = /^(.*?)(?:\s+(-?[\d.]+)%)?$/.exec(p); return { c: m[1].trim(), p: m[2] != null ? parseFloat(m[2]) / 100 : null }; });
+        stops.forEach((s, i) => { if (s.p == null) s.p = stops.length === 1 ? 0 : i / (stops.length - 1); });
+        stops.forEach(s => { try { g.addColorStop(Math.max(0, Math.min(1, s.p)), s.c); } catch (_) {} });
+        return g;
+    }
+    function rpBgLayers(cs, x, y, w, h, rad, k) {
+        const o = rp.octx, imgs = rpSplitTop(cs.backgroundImage || 'none');
+        const sizes = rpSplitTop(cs.backgroundSize || 'auto'), px = rpSplitTop(cs.backgroundPositionX || '0%'), py = rpSplitTop(cs.backgroundPositionY || '0%');
+        for (let i = imgs.length - 1; i >= 0; i--) {   // 最後のレイヤーが一番下
+            const layer = imgs[i]; if (!layer || layer === 'none') continue;
+            o.save(); rpPath(o, x, y, w, h, rad); o.clip();
+            let m;
+            if ((m = /^url\((['"]?)(.*)\1\)$/.exec(layer))) {
+                let src; try { src = new URL(m[2], location.href).href; } catch (_) { o.restore(); continue; }
+                const img = rpGetImg(src);
+                if (img && img.naturalWidth) {
+                    const iw = img.naturalWidth, ih = img.naturalHeight, sz = sizes[i % sizes.length].trim();
+                    let dw, dh;
+                    if (sz === 'cover') { const s = Math.max(w / iw, h / ih); dw = iw * s; dh = ih * s; }
+                    else if (sz === 'contain') { const s = Math.min(w / iw, h / ih); dw = iw * s; dh = ih * s; }
+                    else {
+                        const t = sz.split(/\s+/), cv = (v, base) => (/%$/.test(v) ? parseFloat(v) / 100 * base : /px$/.test(v) ? parseFloat(v) * k.sx : null);
+                        dw = t[0] && t[0] !== 'auto' ? cv(t[0], w) : null; dh = t[1] && t[1] !== 'auto' ? cv(t[1], h) : null;
+                        if (dw == null && dh == null) { dw = iw * k.sx; dh = ih * k.sy; } else if (dw == null) dw = dh * iw / ih; else if (dh == null) dh = dw * ih / iw;
+                    }
+                    const pv = (v, free, sc) => (/%$/.test(v) ? parseFloat(v) / 100 * free : /px$/.test(v) ? parseFloat(v) * sc : 0);
+                    const ox = pv(px[i % px.length].trim(), w - dw, k.sx), oy = pv(py[i % py.length].trim(), h - dh, k.sy);
+                    try { o.drawImage(img, x + ox, y + oy, dw, dh); } catch (_) {}
+                }
+            } else if ((m = /^(?:repeating-)?linear-gradient\((.*)\)$/.exec(layer))) {
+                try { o.fillStyle = rpLinearGradient(o, m[1], x, y, w, h); o.fillRect(x, y, w, h); } catch (_) {}
+            }
+            o.restore();
+        }
+    }
     function rpDrawText(n, cs, k) {
-        const o = rp.octx, range = document.createRange(); range.selectNodeContents(n);
+        const o = rp.octx, raw = n.textContent; if (!raw.trim()) return;
+        const range = document.createRange(); range.selectNodeContents(n);
         const rects = range.getClientRects(); if (!rects.length) return;
-        const r = rects[0];
-        let text = n.textContent.replace(/\s+/g, ' ').trim();
-        if (cs.textTransform === 'uppercase') text = text.toUpperCase(); else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
         o.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * k.sx}px ${cs.fontFamily}`;
         try { o.letterSpacing = ((parseFloat(cs.letterSpacing) || 0) * k.sx) + 'px'; } catch (_) {}
-        o.fillStyle = cs.color; o.textBaseline = 'middle'; o.textAlign = 'left';
+        const fill = cs.webkitTextFillColor && cs.webkitTextFillColor !== 'rgba(0, 0, 0, 0)' ? cs.webkitTextFillColor : cs.color;
+        o.fillStyle = fill; o.textBaseline = 'middle'; o.textAlign = 'left';
         const sh = /(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?/.exec(cs.textShadow || '');
         if (sh) { o.shadowColor = sh[1]; o.shadowOffsetX = parseFloat(sh[2]) * k.sx; o.shadowOffsetY = parseFloat(sh[3]) * k.sy; o.shadowBlur = (parseFloat(sh[4]) || 0) * k.sx; }
-        o.fillText(text, (r.left - k.ox) * k.sx, ((r.top + r.bottom) / 2 - k.oy) * k.sy);
+        const tf = (s) => (cs.textTransform === 'uppercase' ? s.toUpperCase() : cs.textTransform === 'lowercase' ? s.toLowerCase() : s);
+        const sw = parseFloat(cs.webkitTextStrokeWidth) || 0;
+        const put = (s, left, midY) => {
+            const X = (left - k.ox) * k.sx, Y = (midY - k.oy) * k.sy;
+            o.fillText(s, X, Y);
+            if (sw > 0) { o.shadowColor = 'transparent'; o.lineWidth = sw * k.sx; o.lineJoin = 'round'; o.strokeStyle = cs.webkitTextStrokeColor; o.strokeText(s, X, Y); if (sh) o.shadowColor = sh[1]; }
+        };
+        if (rects.length <= 1 || raw.length > 400) {
+            const r = rects[0]; put(tf(raw.replace(/\s+/g, ' ').trim()), r.left, (r.top + r.bottom) / 2);
+        } else {   // 折り返した文章は、行ごとに描く
+            const lines = new Map(), re = /\S+/g; let m;
+            while ((m = re.exec(raw))) {
+                range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+                const r = range.getClientRects()[0]; if (!r) continue;
+                const key = Math.round((r.top + r.bottom) / 4); let ln = lines.get(key);
+                if (!ln) { ln = { left: r.left, mid: (r.top + r.bottom) / 2, words: [] }; lines.set(key, ln); }
+                ln.words.push(m[0]);
+            }
+            lines.forEach(ln => put(tf(ln.words.join(' ')), ln.left, ln.mid));
+        }
         o.shadowColor = 'transparent'; o.shadowBlur = 0; o.shadowOffsetX = o.shadowOffsetY = 0;
     }
-    function rpWalk(e, k) {
+    const rpSvgCache = new Map();
+    function rpDrawSvg(e, cs, x, y, w, h) {
+        let str; try { const c = e.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.removeAttribute('style'); c.removeAttribute('class'); c.setAttribute('width', Math.max(1, Math.round(w))); c.setAttribute('height', Math.max(1, Math.round(h))); str = new XMLSerializer().serializeToString(c).replace(/currentColor/g, cs.color); } catch (_) { return; }
+        let ent = rpSvgCache.get(str);
+        if (!ent) { ent = { img: new Image(), ok: false }; rpSvgCache.set(str, ent); if (rpSvgCache.size > 60) rpSvgCache.delete(rpSvgCache.keys().next().value); ent.img.onload = () => { ent.ok = true; }; ent.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str); }
+        if (ent.ok) { try { rp.octx.drawImage(ent.img, x, y, w, h); } catch (_) {} }
+    }
+    function rpWalk(e, k, csIn) {
         const o = rp.octx;
         if (rpIgnored(e) || !rpVisible(e)) return;
-        const rect = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        const rect = e.getBoundingClientRect(), cs = csIn || getComputedStyle(e);
+        if (e === rp.canvas) return;
         const op = Math.max(0, Math.min(1, rpEffOpacity(e)));
+        let clipped = false;
         if (op > 0 && (rect.width > 0 || rect.height > 0)) {
             o.globalAlpha = op;
             const x = (rect.left - k.ox) * k.sx, y = (rect.top - k.oy) * k.sy, w = rect.width * k.sx, h = rect.height * k.sy;
             const rad = (parseFloat(cs.borderTopLeftRadius) || 0) * k.sx;
+            const hasMain = rp.canvas && e.contains(rp.canvas);
             const bg = cs.backgroundColor;
-            if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && !(rp.canvas && e.contains(rp.canvas))) {
-                o.fillStyle = bg; o.beginPath(); if (o.roundRect) o.roundRect(x, y, w, h, rad); else o.rect(x, y, w, h); o.fill();
+            if (!hasMain) {
+                if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                    const bs = /(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+([\d.]+)px)?/.exec(cs.boxShadow && cs.boxShadow !== 'none' && !/inset/.test(cs.boxShadow) ? cs.boxShadow : '');
+                    if (bs) { o.shadowColor = bs[1]; o.shadowOffsetX = parseFloat(bs[2]) * k.sx; o.shadowOffsetY = parseFloat(bs[3]) * k.sy; o.shadowBlur = (parseFloat(bs[4]) || 0) * k.sx; }
+                    o.fillStyle = bg; rpPath(o, x, y, w, h, rad); o.fill();
+                    o.shadowColor = 'transparent'; o.shadowBlur = 0; o.shadowOffsetX = o.shadowOffsetY = 0;
+                }
+                if (cs.backgroundImage && cs.backgroundImage !== 'none') rpBgLayers(cs, x, y, w, h, rad, k);
             }
-            const bw = parseFloat(cs.borderTopWidth) || 0;
-            if (bw > 0 && cs.borderTopStyle !== 'none' && cs.borderTopColor !== 'rgba(0, 0, 0, 0)') {
-                o.strokeStyle = cs.borderTopColor; o.lineWidth = bw * k.sx; o.beginPath();
-                if (o.roundRect) o.roundRect(x + bw * k.sx / 2, y + bw * k.sy / 2, w - bw * k.sx, h - bw * k.sy, rad); else o.rect(x, y, w, h);
-                o.stroke();
+            // 枠線(4辺それぞれ)
+            const bws = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(v => parseFloat(v) || 0);
+            const bst = [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle], bco = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor];
+            const same = bws.every(v => v === bws[0]) && bco.every(v => v === bco[0]) && bst.every(v => v === bst[0]);
+            if (same) {
+                const bw = bws[0];
+                if (bw > 0 && bst[0] !== 'none' && bco[0] !== 'rgba(0, 0, 0, 0)') {
+                    o.strokeStyle = bco[0]; o.lineWidth = bw * k.sx; rpPath(o, x + bw * k.sx / 2, y + bw * k.sy / 2, w - bw * k.sx, h - bw * k.sy, Math.max(0, rad - bw * k.sx / 2)); o.stroke();
+                }
+            } else {
+                const sides = [[x, y, w, bws[0] * k.sy], [x + w - bws[1] * k.sx, y, bws[1] * k.sx, h], [x, y + h - bws[2] * k.sy, w, bws[2] * k.sy], [x, y, bws[3] * k.sx, h]];
+                sides.forEach((s, i) => { if (bws[i] > 0 && bst[i] !== 'none' && bco[i] !== 'rgba(0, 0, 0, 0)') { o.fillStyle = bco[i]; o.fillRect(s[0], s[1], s[2], s[3]); } });
             }
-            if (e.tagName === 'IMG' && e.complete && e.naturalWidth && rpSameOrigin(e.currentSrc || e.src)) { try { o.drawImage(e, x, y, w, h); } catch (_) {} }
+            const tag = e.tagName;
+            if (tag === 'IMG' && e.complete && e.naturalWidth) {
+                const src = e.currentSrc || e.src;
+                let im = null; if (rpSameOrigin(src)) im = e; else { const c = rpGetImg(src); if (c && c.naturalWidth) im = c; }
+                if (im) {
+                    const fit = cs.objectFit, iw = e.naturalWidth, ih = e.naturalHeight;
+                    try {
+                        if (fit === 'cover' || fit === 'contain') {
+                            const s = fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih), dw = iw * s, dh = ih * s;
+                            o.save(); rpPath(o, x, y, w, h, rad); o.clip(); o.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); o.restore();
+                        } else if (rad > 0) { o.save(); rpPath(o, x, y, w, h, rad); o.clip(); o.drawImage(im, x, y, w, h); o.restore(); }
+                        else o.drawImage(im, x, y, w, h);
+                    } catch (_) {}
+                }
+            } else if (tag === 'CANVAS') {
+                if (/^lolex/.test(e.id || '')) { try { o.drawImage(e, x, y, w, h); } catch (_) {} }   // 他のcanvasは汚染(taint)や副作用の恐れがあるので、LOL.exのミニマップだけ
+            } else if (tag.toLowerCase() === 'svg') {
+                rpDrawSvg(e, cs, x, y, w, h); o.globalAlpha = 1; return;
+            } else if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.value && !/^(password|checkbox|radio|range|color|file|button|submit)$/.test(e.type || '')) {
+                const pl = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0);
+                o.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * k.sx}px ${cs.fontFamily}`; o.fillStyle = cs.color; o.textBaseline = 'middle'; o.textAlign = 'left';
+                o.save(); rpPath(o, x, y, w, h, 0); o.clip(); o.fillText(e.value, x + pl * k.sx, y + h / 2); o.restore();
+            }
             for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) rpDrawText(n, cs, k);
             o.globalAlpha = 1;
+            if ((cs.overflowX !== 'visible' || cs.overflowY !== 'visible') && w > 0 && h > 0) { o.save(); rpPath(o, x, y, w, h, rad); o.clip(); clipped = true; }
         }
-        for (const c of e.children) rpWalk(c, k);
+        const kids = e.children;
+        if (kids.length) {
+            const list = []; let sort = false;
+            for (let i = 0; i < kids.length; i++) {
+                const c = kids[i], ccs = getComputedStyle(c); let z = 0;
+                if (ccs.position !== 'static') { const zi = parseInt(ccs.zIndex, 10); z = isNaN(zi) ? 0.5 : zi; sort = true; }
+                list.push({ c, ccs, z, i });
+            }
+            if (sort) list.sort((a, b) => (a.z - b.z) || (a.i - b.i));   // 重なり順(z-index)を反映
+            for (const it of list) rpWalk(it.c, k, it.ccs);
+        }
+        if (clipped) o.restore();
     }
     function rpUpdateOverlay() {
         const c = rp.canvas, w = c.width, h = c.height;
@@ -3226,6 +3551,11 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
     }
     function rpRestart() { rpStopAll(); rp.compose = true; rpStartAll(); }
     function rpTick() {
+        if (rp.canvas && rp.canvas.isConnected && !rp.manual) {
+            // 小さいcanvas(ロビーのアバター等)を録画していて、ゲーム本体のcanvasが出てきたら、そちらに切り替える
+            const mc = modsMainCanvas(), full = window.innerWidth * 0.8;
+            if (mc && mc !== rp.canvas && mc.clientWidth >= full && rp.canvas.clientWidth < full) { rpRestart(); return; }
+        }
         if (!rp.canvas || !rp.canvas.isConnected) { if (rp.manual) { rpManualStop(true); } else rpRestart(); return; }
         if (!rp.compose && !rp.manual && rp.size !== rp.canvas.width + 'x' + rp.canvas.height) { rpRestart(); return; }   // 直接録画は画面サイズが変わったら録り直す
         if (rp.compose && rp.frames === 0 && performance.now() - rp.startedAt > 5000) {
@@ -3304,7 +3634,12 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
         const rebuild = (k, path) => {
             const raw = u.subarray(k.o, k.e);
             const patchDur = (hdr, ver, tsOff, dur) => { const c = raw.slice(); const d = new DataView(c.buffer); const p = k.h + 4 + (ver ? 16 : 8) + tsOff; if (ver) { d.setUint32(p, Math.floor(dur / 4294967296)); d.setUint32(p + 4, dur >>> 0); } else d.setUint32(p, dur); return c; };
-            if (k.t === 'mvhd') return patchDur(0, mvVer, 4, movDur);
+            if (k.t === 'mvhd') {
+                const c = patchDur(0, mvVer, 4, movDur);
+                // next_track_ID が0のままだと、Windowsの標準プレーヤー(映画&テレビ/メディアプレーヤー)が開けない。トラックID(1)より大きい値にする
+                new DataView(c.buffer, c.byteOffset, c.byteLength).setUint32(c.length - 4, 2);
+                return c;
+            }
             if (k.t === 'mdhd') return patchDur(0, mdVer, 4, total);
             if (k.t === 'tkhd') { const ver = u[k.o + 8]; const c = raw.slice(); const d = new DataView(c.buffer); const p = k.h + 4 + (ver ? 16 : 8) + 4 + 4; /* track_ID(4)+reserved(4) → duration */ if (ver) { d.setUint32(p, Math.floor(movDur / 4294967296)); d.setUint32(p + 4, movDur >>> 0); } else d.setUint32(p, movDur); return c; }
             if (k.t === 'stbl') {
@@ -3720,9 +4055,9 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
 
     // ---------- 設定画面をカテゴリ(タブ)で分ける ----------
     const LOLEX_CATS = [
-        { id: 'info',  icon: 'fa-info-circle', label: 'catInfo',  keys: ['update', 'lang'] },
+        { id: 'info',  icon: 'fa-info-circle', label: 'catInfo',  keys: ['update', 'lang', 'backup'] },
         { id: 'game',  icon: 'fa-flag-checkered', label: 'catGame', keys: ['airmove', 'course', 'besttimes', 'chattr'] },
-        { id: 'look',  icon: 'fa-paint-brush', label: 'catLook',  keys: ['visual', 'keydisplay'] },
+        { id: 'look',  icon: 'fa-paint-brush', label: 'catLook',  keys: ['visual', 'bg', 'pet', 'keydisplay'] },
         { id: 'music', icon: 'fa-music',       label: 'catMusic', keys: ['yt'] },
         { id: 'view',  icon: 'fa-eye',         label: 'catView',  keys: ['modsview', 'modsfx'] },
         { id: 'rec',   icon: 'fa-video',       label: 'catRec',   keys: ['modsreplay'] },
@@ -3744,7 +4079,7 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
     }
     const LOLEX_MS_ICONS = {
         update: 'info', lang: 'language', airmove: 'swap_horiz', course: 'flag', besttimes: 'timer', chattr: 'translate',
-        visual: 'palette', keydisplay: 'keyboard', yt: 'music_note',
+        backup: 'save', visual: 'palette', bg: 'wallpaper', pet: 'pets', keydisplay: 'keyboard', yt: 'music_note',
         modsview: 'visibility', modsfx: 'auto_fix_high', modsreplay: 'videocam',
         help_basic: 'menu_book', help_quick: 'bolt', help_game: 'flag', help_look: 'palette', help_music: 'music_note', help_view: 'visibility', help_rec: 'videocam'
     };

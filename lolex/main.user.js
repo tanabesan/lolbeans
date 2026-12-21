@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         LOL.ex ver1.03
+// @name         LOL.ex ver1.04
 // @namespace    http://tampermonkey.net/
-// @version      1.03
+// @version      1.04
 // @description  LOLBeans extension
 // @author       ユウキ / Yuki
 // @match        https://lolbeans.io/*
@@ -20,7 +20,8 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '1.03';
+    const SCRIPT_VERSION = '1.04';
+    const LOLEX_ABOUT_URL = 'https://tanabesan.github.io/lolbeans/lolex/about.html';   // 更新履歴・LOL.exについてのページ
 
     const STORAGE = {
         VIDEO:          'yt-videoId',
@@ -130,7 +131,7 @@
             tabTitle:            `LOL.ex v${SCRIPT_VERSION}`,
             discordInvite:       'Discordサーバーに参加する',
             latestUpdates:       '最新アップデート情報',
-            updateInfo:          '・ペット機能を追加しました(設定でオン。一緒にプレイした時間で進化します)。<br>・プロフィール画面に、全コースの合計タイムとプレイ時間を自動表示するようにしました。<br>・保存するタイム一覧の画像を、見やすいデザインに変更しました。<br>・ホーム画面の背景に、自分の写真をファイルから追加できるようにしました。<br>・ページを開くたびに背景を変える設定を追加しました。<br>・ロビーの背景を、川の流れる森(タップで反応)にできるようにしました。<br>・ミニマップを追加しました(Alt+Mで表示切替、Alt+Zで拡大縮小)。<br>・設定画面やスキン画面では、ミニマップと入力表示を隠すようにしました。',
+            updateInfo:          '・クイックメニュー(Alt+Q)をアイコン中心のデザインにしました(「?」でショートカット一覧)。<br>・ペットをゲームの世界の中に出せるようにしました(自分のビーンの後ろをついてきます)。<br>・ショートカットを「Alt+頭文字」にそろえ、設定画面は矢印キーでカテゴリを切り替えられるようにしました。<br>・コース別のAir Moveの初期値をオンにしました(一覧にない新しいコースも、最初はオンになります)。',
             language:            '言語',
             airMoveAutoSwitch:   'Air Move 自動切り替え全体制御',
             enableAutoSwitch:    'Air Move 自動切り替え機能を有効化',
@@ -269,7 +270,7 @@
             tabTitle:            `LOL.ex v${SCRIPT_VERSION}`,
             discordInvite:       'Join Discord Server',
             latestUpdates:       'Latest Updates',
-            updateInfo:          '・Added a pet that evolves as you play (turn it on in settings).<br>・The profile screen now shows your total best time and play time automatically.<br>・The saved best-times image has a new, cleaner design.<br>・You can add your own photos from files as the home background.<br>・Added an option to change the background on every page load.<br>・The lobby background can now be a pixel forest with a river (reacts to taps).<br>・Added a minimap (Alt+M to toggle, Alt+Z to zoom).<br>・The minimap and key display are now hidden on the settings and skin screens.',
+            updateInfo:          '・The Quick Menu (Alt+Q) now has an icon-based design (press “?” for the shortcut list).<br>・The pet can now live inside the game world and follow your bean.<br>・Shortcuts are unified as “Alt + initial letter”, and settings categories can be switched with the arrow keys.<br>・Per-course Air Move now defaults to ON (new courses not yet in the list also start ON).',
             language:            'Language',
             airMoveAutoSwitch:   'Air Move Auto Switch Control',
             enableAutoSwitch:    'Enable Air Move Auto Switch',
@@ -1010,7 +1011,7 @@
     function updateCourseLabels(targetId = null) {
         const targets = targetId ? COURSES.filter(c => c.id === targetId) : COURSES;
         targets.forEach(({ id, displayName }) => {
-            const enabled = getStoredBool(`stopAirMove_${id}`);
+            const enabled = getStoredBool(`stopAirMove_${id}`, true);
             const checkbox = document.getElementById(`courseAirMoveToggle_${id}`);
             if (!checkbox) return;
             const row = checkbox.closest('.lolex-setting-row');
@@ -1472,10 +1473,7 @@
             .lolex-settings fieldset:hover { border-color: var(--primary-color); }
             .lolex-settings legend { display: flex; align-items: center; justify-content: space-between; width: 100%; background: rgba(0,0,0,0.35); color: var(--secondary-color); font-size: 0.80em; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; padding: 6px 10px; margin: 0; box-sizing: border-box; border-bottom: 1px solid var(--col-border); cursor: pointer; user-select: none; }
             .lolex-settings legend .legend-left { display: flex; align-items: center; gap: 6px; }
-            .lolex-settings legend .legend-arrow { font-size: 0.70em; opacity: 0.6; transition: transform 0.25s; margin-left: 4px; }
-            .lolex-settings fieldset.lolex-collapsed legend .legend-arrow { transform: rotate(-90deg); }
-            .lolex-fs-body { max-height: 2000px; overflow: hidden; transition: max-height 0.28s ease, opacity 0.2s ease; opacity: 1; }
-            .lolex-settings fieldset.lolex-collapsed .lolex-fs-body { max-height: 0 !important; opacity: 0; }
+            .lolex-fs-body { overflow: hidden; }
             .lolex-setting-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); gap: 8px; }
             .lolex-setting-row:last-child { border-bottom: none; }
             .lolex-setting-row .setting-name { display: flex; align-items: center; gap: 7px; font-size: 0.86em; color: var(--col-text); font-weight: 500; flex-grow: 1; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1495,6 +1493,9 @@
             .lolex-setting-row button:active { transform: translateY(1px); }
             .lolex-update-text { font-size: 0.83em; color: var(--col-text); line-height: 1.7; padding: 8px 10px 6px; }
             .lolex-discord-banner { display: flex; align-items: center; gap: 10px; margin: 2px 10px 10px; padding: 9px 14px; background: rgba(88,101,242,0.15); border: 1px solid rgba(88,101,242,0.45); border-radius: 8px; color: #c9ccff; font-size: 0.83em; font-weight: 600; cursor: pointer; text-decoration: none; transition: background 0.2s; }
+            .lolex-about-link{display:flex;align-items:center;gap:8px;margin:0 10px 10px;box-sizing:border-box;padding:9px 12px;border:1px solid var(--col-border,#2c2c3a);border-radius:8px;color:var(--col-text,#dcdce8) !important;text-decoration:none !important;font-weight:700;font-size:.92em;}
+            .lolex-about-link:hover{border-color:var(--primary-color);}
+            .lolex-about-link span{margin-left:auto;opacity:.6;}
             .lolex-discord-banner:hover { background: rgba(88,101,242,0.30); color: #fff; }
             .lolex-version-badge { display: inline-block; background: rgba(255,255,255,0.05); border: 1px solid var(--col-border); border-radius: 3px; font-size: 0.78em; color: var(--col-sub); padding: 1px 7px; margin-top: 5px; }
             .lolex-note { font-size: 0.79em; color: var(--col-sub); padding: 5px 10px 7px; line-height: 1.6; }
@@ -1758,20 +1759,14 @@
         setStoredBool(STORAGE.BAR_VISIBLE, isVisible);
     }
 
-    function makeCollapsibleFieldset(fs, sectionKey) {
-        const storageKey = `lolex-collapsed-${sectionKey}`;
-        if (sectionKey === 'update') localStorage.removeItem(storageKey);
-        const isCollapsed = getStoredBool(storageKey, false);
+    function wrapFieldset(fs, sectionKey) {
         const legend = fs.querySelector('legend'); if (!legend) return;
         const leftSpan = document.createElement('span'); leftSpan.className = 'legend-left';
         while (legend.firstChild) leftSpan.appendChild(legend.firstChild);
-        const arrow = document.createElement('span'); arrow.className = 'legend-arrow'; arrow.textContent = '▼';
-        legend.appendChild(leftSpan); legend.appendChild(arrow);
+        legend.appendChild(leftSpan);
         const body = document.createElement('div'); body.className = 'lolex-fs-body';
         Array.from(fs.children).filter(e => e.tagName !== 'LEGEND').forEach(e => body.appendChild(e));
         fs.appendChild(body);
-        if (isCollapsed) fs.classList.add('lolex-collapsed');
-        legend.addEventListener('click', () => { const c = fs.classList.toggle('lolex-collapsed'); setStoredBool(storageKey, c); });
     }
 
     function makeToggleRow(inputId, labelHtml, checked) {
@@ -1871,6 +1866,7 @@
                 <svg width="22" height="16" viewBox="0 0 24 18" fill="none"><path d="M20.317 1.492a19.825 19.825 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.295 18.295 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 1.492a.07.07 0 0 0-.032.027C.533 6.093-.32 10.56.099 14.971a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 12.278c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" fill="#7289da"/></svg>
                 ${t('discordInvite')}
             </a>
+            <a class="lolex-about-link" href="${LOLEX_ABOUT_URL}" target="_blank" rel="noopener noreferrer"><i class="fas fa-book-open"></i> ${getLang() === 'ja' ? '更新履歴・LOL.ex について(About)' : 'Changelog & About LOL.ex'} <span>↗</span></a>
             <div class="lolex-update-text">
                 <div class="lolex-upd-head"><span class="lolex-version-badge">v${SCRIPT_VERSION}</span></div>
                 <ul class="lolex-upd-list">${t('updateInfo').split('<br>').map(x => x.replace(/^・/, '').trim()).filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>
@@ -1909,7 +1905,7 @@
         const courseLegend = document.createElement('legend'); courseLegend.innerHTML = `<i class="fas fa-map-signs"></i> ${t('courseSettings')}`;
         courseFs.appendChild(courseLegend);
         COURSES.forEach(({ id, displayName }) => {
-            const enabled = getStoredBool(`stopAirMove_${id}`);
+            const enabled = getStoredBool(`stopAirMove_${id}`, true);
             const row = makeToggleRow(`courseAirMoveToggle_${id}`, `<i class="fas fa-bolt"></i>${displayName}`, enabled);
             row.classList.add('lolex-course-row'); row.querySelector('input').dataset.courseId = id;
             courseFs.appendChild(row);
@@ -1971,6 +1967,10 @@
             <div class="lolex-setting-row">
                 <label for="petInGameToggle" class="setting-name"><i class="fas fa-gamepad"></i>${petL('ゲーム中もペットを表示', 'Show the pet during play')}</label>
                 <label class="switch"><input type="checkbox" id="petInGameToggle" ${petInGame() ? 'checked' : ''}><span class="slider-toggle"></span></label>
+            </div>
+            <div class="lolex-setting-row">
+                <label for="petWorldToggle" class="setting-name"><i class="fas fa-cube"></i>${petL('ゲームの世界の中に出す(後ろをついてくる)', 'Place the pet in the game world (follows you)')}</label>
+                <label class="switch"><input type="checkbox" id="petWorldToggle" ${petWorld() ? 'checked' : ''}><span class="slider-toggle"></span></label>
             </div>
             <div class="lolex-btn-group" style="border-top:1px solid var(--col-border);padding-top:8px;margin-top:4px;">
 
@@ -2125,7 +2125,7 @@
 
         const modsList = modsBuildSettings(container);
         const fsList = [[updateFs,'update'],[langFs,'lang'],[gameFs,'airmove'],[courseFs,'course'],[visualFs,'visual'],[bgFs,'bg'],[petFs,'pet'],[kdFs,'keydisplay'],[ytFs,'yt'],[btFs,'besttimes'],[chatFs,'chattr'],[backupFs,'backup'],...modsList,...lolexBuildHelp(container)];
-        fsList.forEach(([fs, key]) => makeCollapsibleFieldset(fs, key));
+        fsList.forEach(([fs, key]) => wrapFieldset(fs, key));
         lolexApplySettingsCategories(container, fsList);
 
         lolexMountSettingsModal(panel, container);
@@ -2163,8 +2163,6 @@
                 '#lolex-modal #lolex-settings > fieldset{border:none !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important;margin:0 0 30px !important;padding:0 !important;}',
                 '#lolex-modal #lolex-settings > fieldset:hover{border-color:transparent;}',
                 '#lolex-modal #lolex-settings legend{float:none !important;display:flex !important;align-items:center;gap:8px;width:100% !important;padding:0 2px 10px !important;margin:0 0 4px !important;background:transparent !important;border:none !important;border-bottom:2px solid var(--primary-color) !important;font-size:1.05em !important;font-weight:800 !important;color:var(--col-text) !important;cursor:default !important;pointer-events:none;}',
-                '#lolex-modal #lolex-settings legend .legend-arrow{display:none !important;}',
-                '#lolex-modal #lolex-settings fieldset.lolex-collapsed .lolex-fs-body{max-height:none !important;opacity:1 !important;overflow:visible !important;display:block !important;}',
                 '#lolex-modal #lolex-settings .lolex-setting-row{padding:14px 4px !important;min-height:52px;border-bottom:1px solid var(--col-border) !important;}',
                 '#lolex-modal #lolex-settings .lolex-setting-row:hover{background:transparent;box-shadow:none;}',
                 '#lolex-modal #lolex-settings .lolex-setting-row .setting-name{font-size:1em;font-weight:600;}',
@@ -2220,7 +2218,6 @@
                 if (!q) {
                     cont.querySelectorAll(':scope > fieldset').forEach(fs => {
                         (fs.querySelector(':scope > .lolex-fs-body') || fs).querySelectorAll(':scope > *').forEach(k => { if (k.tagName !== 'LEGEND') k.style.display = ''; });
-                        if (fs.dataset.lxReopen) { fs.classList.add('lolex-collapsed'); delete fs.dataset.lxReopen; }
                     });
                     let cur = 'info'; try { cur = localStorage.getItem('lolex-settings-cat') || 'info'; } catch (_) {}
                     (modal.querySelector(`#lolex-modal-side button[data-cat="${cur}"]`) || modal.querySelector('#lolex-modal-side button'))?.click();
@@ -2235,7 +2232,6 @@
                     let any = titleHit;
                     kids.forEach(k => { const hit = titleHit || k.textContent.toLowerCase().includes(q); k.style.display = hit ? '' : 'none'; if (hit) any = true; });
                     fs.style.display = any ? '' : 'none';
-                    if (any && fs.classList.contains('lolex-collapsed')) { fs.classList.remove('lolex-collapsed'); fs.dataset.lxReopen = '1'; }
                 });
                 if (!cont.querySelector(':scope > fieldset:not([style*="display: none"])')) { /* 該当なし */ }
             });
@@ -2247,7 +2243,6 @@
         const bar = container.querySelector(':scope > .lolex-cat-bar');
         if (bar) side.appendChild(bar);
         content.appendChild(container);
-        container.querySelectorAll(':scope > fieldset.lolex-collapsed').forEach(fs => fs.classList.remove('lolex-collapsed'));
         let ct = document.getElementById('lolex-modal-cat'); if (ct) ct.remove();
         ct = document.createElement('div'); ct.id = 'lolex-modal-cat'; content.insertBefore(ct, container);
         const setCat = () => { const a = side.querySelector('button.active'); ct.textContent = a ? a.textContent.trim() : petL('検索結果', 'Search results'); };
@@ -2274,6 +2269,7 @@
         $('bgForestToggle')?.addEventListener('change', (e) => { setStoredBool(STORAGE.BG_FOREST, e.target.checked); lolexForestApply(); });
         $('petToggle')?.addEventListener('change', (e) => { setStoredBool(PET_ON_KEY, e.target.checked); petApply(); });
         $('petInGameToggle')?.addEventListener('change', (e) => { setStoredBool(PET_GAME_KEY, e.target.checked); petApply(); });
+        $('petWorldToggle')?.addEventListener('change', (e) => { setStoredBool(PET_WORLD_KEY, e.target.checked); petApply(); });
         $('pet-reset-button')?.addEventListener('click', () => { if (confirm(petL('ペットをたまごに戻しますか?(時間もリセットされます)', 'Reset the pet to an egg? (play time is reset too)'))) petReset(); });
         $('bgRandomEachToggle')?.addEventListener('change', (e) => { setStoredBool(STORAGE.BG_RANDOM, e.target.checked); });
         $('primary-color-picker')?.addEventListener('input', (e) => { localStorage.setItem(STORAGE.PRIMARY_COLOR, e.target.value); applyColorTheme(e.target.value, getSecondaryColor()); updateCourseLabels(); });
@@ -2318,7 +2314,7 @@
         if (getStoredBool(STORAGE.AIR_MOVE_AUTO)) {
             const course = COURSES.find(c => mapName.toLowerCase().includes(c.keyword.toLowerCase()));
             const id = course ? course.id : mapName.toLowerCase().replace(/\s+/g, '-');
-            clickAirMoveRadio(getStoredBool(`stopAirMove_${id}`));
+            clickAirMoveRadio(getStoredBool(`stopAirMove_${id}`, true));
         }
         const course = COURSES.find(c => mapName.toLowerCase().includes(c.keyword.toLowerCase()));
         _pendingNextRoundLabel = `${t('nextRound')} ${course ? course.message : mapName}`;
@@ -2594,16 +2590,17 @@
     let modsT = null;                   // THREE
     const modsRenderers = new Set();
     const modsBasePR = new WeakMap();   // ゲームが指定したピクセル比
-    // ---------- 簡易メニュー (Alt+Q) : 設定画面の入力欄を直接操作するのでUIと常に同期 ----------
+    // ---------- クイックメニュー (Alt+Q) : 設定画面の入力欄を直接操作するのでUIと常に同期 ----------
+    // 使いそうな順(上ほどよく使う)
     const QM_SECTIONS = [
-        { title: () => t('modsViewTitle'), icon: 'fa-eye', rows: [
-            ['check', 'modsFpvToggle'], ['check', 'modsMinimapToggle'] ] },
-        { title: () => t('modsFxTitle'), icon: 'fa-magic', rows: [
-            ['check', 'modsFlipX'], ['check', 'modsFlipY'], ['select', 'modsFilter'], ['range', 'modsRot'] ] },
-        { title: () => (getLang() === 'ja' ? '表示' : 'Display'), icon: 'fa-keyboard', rows: [
+        { title: () => t('modsReplayTitle'), icon: 'video', rows: [
+            ['btn', 'modsReplaySave'] ] },
+        { title: () => t('modsViewTitle'), icon: 'eye', rows: [
+            ['check', 'modsMinimapToggle'], ['check', 'modsFpvToggle'] ] },
+        { title: () => (getLang() === 'ja' ? '表示' : 'Display'), icon: 'kbd', rows: [
             ['check', 'keyDisplayEnableToggle'], ['fn', () => toggleYouTubeVisibility(), () => t('ytSettings')] ] },
-        { title: () => t('modsReplayTitle'), icon: 'fa-video', rows: [
-            ['check', 'modsReplayOn'], ['btn', 'modsReplaySave'] ] },
+        { title: () => t('modsFxTitle'), icon: 'wand', rows: [
+            ['check', 'modsFlipX'], ['check', 'modsFlipY'], ['select', 'modsFilter'], ['range', 'modsRot'] ] },
     ];
 
     function qmEnsureStyle() {
@@ -2615,10 +2612,20 @@
             '#lolex-qm .qm-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--col-border,#2c2c3a);background:color-mix(in srgb,var(--primary-color) 13%,transparent);position:sticky;top:0;}',
             '#lolex-qm .qm-title{font-weight:800;flex:1;}',
             '#lolex-qm .qm-key{font-size:.8em;color:var(--col-sub,#9090aa);border:1px solid var(--col-border,#2c2c3a);border-radius:4px;padding:1px 6px;}',
+            '#lolex-qm .qm-help{cursor:pointer;width:20px;height:20px;border-radius:50%;border:1px solid var(--col-border,#2c2c3a);color:var(--col-sub,#9090aa);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;}',
+            '#lolex-qm .qm-help:hover,#lolex-qm .qm-help.on{border-color:var(--primary-color);color:var(--col-text,#fff);}',
+            '#lolex-qm .qm-keys{padding:10px 12px;border-bottom:1px solid var(--col-border,#2c2c3a);background:rgba(255,255,255,.03);}',
+            '#lolex-qm .qm-keys[hidden]{display:none;}',
+            '#lolex-qm .qm-keys-t{font-size:.76em;font-weight:700;color:var(--col-sub,#9090aa);margin-bottom:6px;}',
+            '#lolex-qm .qm-krow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:.86em;}',
+            '#lolex-qm .qm-kk{flex:0 0 46px;text-align:center;font-weight:800;border:1px solid var(--col-border,#2c2c3a);border-radius:5px;padding:1px 6px;font-variant-numeric:tabular-nums;}',
+            '#lolex-qm .qm-kw{flex:0 0 66px;color:var(--col-sub,#9090aa);}',
+            '#lolex-qm .qm-kw b{color:var(--primary-color);font-size:1.15em;}',
+            '#lolex-qm .qm-kd{flex:1;}',
             '#lolex-qm .qm-x{cursor:pointer;color:var(--col-sub,#9090aa);font-size:16px;line-height:1;padding:2px 4px;}',
             '#lolex-qm .qm-x:hover{color:#fff;}',
             '#lolex-qm .qm-sec{padding:8px 12px 2px;font-size:.78em;font-weight:700;color:var(--col-sub,#9090aa);}',
-            '#lolex-qm .qm-sec i{color:var(--primary-color);margin-right:4px;}',
+            '#lolex-qm .qm-sec .qm-ico{color:var(--primary-color);margin-right:5px;}',
             '#lolex-qm .qm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;}',
             '#lolex-qm .qm-row:hover{background:rgba(255,255,255,.035);}',
             '#lolex-qm .qm-name{flex:1;line-height:1.35;}',
@@ -2629,50 +2636,117 @@
             '#lolex-qm button.qm-btn{background:transparent;color:var(--primary-color);border:1px solid var(--primary-color);border-radius:6px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:.92em;}',
             '#lolex-qm button.qm-btn:hover{background:var(--primary-color);color:#0d0d14;}',
             '#lolex-qm button.qm-btn.qm-rec{color:#ff7070;border-color:#ff7070;}',
-            '#lolex-qm .qm-foot{padding:8px 12px 10px;font-size:.78em;color:var(--col-sub,#9090aa);}',
+            '#lolex-qm .qm-foot{padding:10px 12px 12px;font-size:.8em;color:var(--col-sub,#9090aa);min-height:1.4em;border-top:1px solid var(--col-border,#2c2c3a);margin-top:4px;}',
+            '#lolex-qm .qm-foot b{color:var(--col-text,#dcdce8);font-size:1.1em;}',
+            '#lolex-qm .qm-foot .qm-st{font-weight:800;margin-left:6px;}',
             '#lolex-qm-bd{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.35);}',
             '#lolex-qm-handle{position:fixed;right:0;top:45%;width:8px;height:64px;border-radius:8px 0 0 8px;background:var(--primary-color);opacity:.35;z-index:99999;}',
             '#lolex-qm-handle:before{content:"";position:absolute;inset:-14px -4px -14px -22px;}',
-            '@media (pointer:coarse){#lolex-qm .qm-key{display:none;} #lolex-qm .qm-row{padding:10px 14px;} #lolex-qm .qm-x{font-size:20px;padding:6px 10px;} #lolex-qm select{height:34px;max-width:150px;font-size:16px;} #lolex-qm input[type=range]{width:120px;height:30px;} #lolex-qm button.qm-btn{padding:8px 12px;}}',
+            '#lolex-qm .qm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 12px 8px;}',
+            '#lolex-qm .qm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:60px;padding:6px 4px;border:1px solid var(--col-border,#2c2c3a);background:rgba(255,255,255,.04);color:var(--col-sub,#9090aa);border-radius:12px;cursor:pointer;user-select:none;position:relative;transition:background .15s,transform .1s,color .15s,border-color .15s;font:inherit;}',
+            '#lolex-qm .qm-tile:hover{background:rgba(255,255,255,.09);color:var(--col-text,#dcdce8);}',
+            '#lolex-qm .qm-tile:active{transform:scale(.96);}',
+            '#lolex-qm .qm-ico{display:inline-block;vertical-align:-.125em;flex:0 0 auto;}',
+            '#lolex-qm .qm-tile .qm-ico{font-size:28px;}',
+            '#lolex-qm .qm-tile .qm-tl{font-size:.74em;font-weight:700;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;}',
+            '#lolex-qm .qm-tile.on{background:rgba(255,255,255,.07);border-color:var(--primary-color);color:var(--col-text,#fff);box-shadow:inset 0 0 0 1px var(--primary-color),0 0 12px -3px var(--primary-color);}',
+            '#lolex-qm .qm-tile.on:hover{background:rgba(255,255,255,.12);}',
+            '#lolex-qm .qm-tile .qm-dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);}',
+            '#lolex-qm .qm-tile.on .qm-dot{background:var(--secondary-color,#fff);box-shadow:0 0 6px var(--secondary-color,#fff);}',
+            '#lolex-qm .qm-wide{grid-column:1/-1;flex-direction:row;min-height:52px;gap:10px;}',
+            '#lolex-qm .qm-wide .qm-ico{font-size:22px;}',
+            '#lolex-qm .qm-wide .qm-tl{font-size:.9em;-webkit-line-clamp:1;}',
+            '#lolex-qm .qm-tile.qm-rec{color:#ff6060;border-color:rgba(255,96,96,.6);}',
+            '#lolex-qm .qm-tile.qm-rec .qm-ico{color:#ff5555;}',
+            '#lolex-qm .qm-slide{padding:8px 14px 10px;}',
+            '#lolex-qm .qm-slide .qm-top{display:flex;align-items:center;gap:8px;margin-bottom:4px;}',
+            '#lolex-qm .qm-slide .qm-top .qm-ico{color:var(--primary-color);font-size:17px;}',
+            '#lolex-qm .qm-slide .qm-name{flex:1;font-weight:600;font-size:.9em;}',
+            '#lolex-qm .qm-slide input[type=range]{width:100%;}',
+            '#lolex-qm .qm-sel{display:flex;align-items:center;gap:8px;padding:8px 14px;}',
+            '#lolex-qm .qm-sel .qm-ico{color:var(--primary-color);font-size:17px;}',
+            '#lolex-qm .qm-sel .qm-name{flex:1;font-weight:600;font-size:.9em;}',
+            '@media (pointer:coarse){#lolex-qm .qm-key{display:none;} #lolex-qm .qm-row{padding:10px 14px;} #lolex-qm .qm-tile{min-height:68px;} #lolex-qm .qm-x{font-size:20px;padding:6px 10px;} #lolex-qm select{height:34px;max-width:150px;font-size:16px;} #lolex-qm input[type=range]{width:120px;height:30px;} #lolex-qm button.qm-btn{padding:8px 12px;}}',
             '@media (max-width:700px){#lolex-qm{top:8px;right:8px;width:min(330px,88vw);max-height:calc(100vh - 16px);}}'
         ].join(' ');
         document.head.appendChild(st);
     }
 
+    // アイコンはゲーム側のFont Awesomeに頼らず、自前のSVGで描く(ゲームによって入っているアイコンが違うため)
+    const QM_SVG = {
+        eye: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+        map: '<path d="M1 6l7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>',
+        flipx: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+        flipy: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',
+        palette: '<path d="M12 2.7l5.7 5.7a8 8 0 11-11.4 0z"/>',
+        rot: '<path d="M21 12a9 9 0 11-3-6.7M21 3v6h-6"/>',
+        kbd: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+        music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+        hist: '<path d="M3 12a9 9 0 103-6.7M3 3v6h6M12 7v5l3 2"/>',
+        rec: '<circle cx="12" cy="12" r="8" fill="currentColor"/>',
+        wand: '<path d="M15 4l5 5L8 21l-5-5zM13 6l5 5"/><path d="M19 2v3M17.5 3.5h3"/>',
+        video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>',
+        sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'
+    };
+    const qmIco = (n) => `<svg class="qm-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${QM_SVG[n] || QM_SVG.sliders}</svg>`;
+    const QM_ICON = { modsFpvToggle: 'eye', modsMinimapToggle: 'map', modsFlipX: 'flipx', modsFlipY: 'flipy',
+        modsFilter: 'palette', modsRot: 'rot', keyDisplayEnableToggle: 'kbd', modsReplayOn: 'hist', modsReplaySave: 'rec' };
+    // ショートカットは「頭文字」で覚えられるようにそろえてある(Alt + 頭文字)
+    const QM_KEYS = [
+        ['Q', 'Quick', 'クイックメニュー', 'Quick Menu'],
+        ['O', 'Options', 'LOL.ex の設定', 'LOL.ex settings'],
+        ['S', 'Save', 'ビデオ保存(録画の開始/停止)', 'Save video (start / stop)'],
+        ['M', 'Minimap', 'ミニマップ表示', 'Minimap on / off'],
+        ['Z', 'Zoom', 'ミニマップ拡大', 'Minimap zoom'],
+        ['V', 'View', '一人称視点', 'First-person view'],
+    ];
     function qmRow(kind, a, b) {
-        const row = document.createElement('div'); row.className = 'qm-row';
-        const name = document.createElement('span'); name.className = 'qm-name';
         const send = (src, type) => src.dispatchEvent(new Event(type, { bubbles: true }));
+        const ico = QM_ICON[a] || 'sliders';
         if (kind === 'fn') {
             if (!getStoredBool(STORAGE.YT_ENABLED, !window.__LOLEX_EXT)) return null;
-            const btn = document.createElement('button'); btn.className = 'qm-btn'; btn.type = 'button';
-            name.textContent = b(); btn.innerHTML = '<i class="fas fa-music"></i>'; btn.addEventListener('click', a);
-            row.appendChild(name); row.appendChild(btn); return row;
+            const tile = document.createElement('button'); tile.type = 'button'; tile.className = 'qm-tile';
+            tile.innerHTML = `${qmIco('music')}`; tile.dataset.name = b(); tile.title = b();
+            tile.addEventListener('click', a); return tile;
         }
         const src = document.getElementById(a); if (!src) return null;
         const lab = document.querySelector(`label[for="${a}"]`);
+        const labText = lab ? lab.textContent.replace(/\s+/g, ' ').trim() : a;
         if (kind === 'btn') {
-            const btn = document.createElement('button'); btn.className = 'qm-btn'; btn.type = 'button';
-            const sync = () => { btn.innerHTML = src.innerHTML; btn.classList.toggle('qm-rec', src.classList.contains('danger')); };
-            sync(); btn.addEventListener('click', () => src.click());
+            const tile = document.createElement('button'); tile.type = 'button'; tile.className = 'qm-tile';
+            const sync = () => {
+                const txt = src.textContent.replace(/\s+/g, ' ').trim();
+                tile.classList.toggle('qm-rec', src.classList.contains('danger'));
+                tile.dataset.name = txt; tile.title = txt;
+                tile.innerHTML = qmIco(src.classList.contains('danger') ? 'rec' : 'video');
+                if (tile.matches(':hover')) tile.dispatchEvent(new Event('mouseenter'));
+            };
+            sync(); tile.addEventListener('click', () => src.click());
             const ob = new MutationObserver(sync); ob.observe(src, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-            (qmObs = qmObs || []).push(ob);
-            row.style.justifyContent = 'flex-end'; row.appendChild(btn); return row;
+            (qmObs = qmObs || []).push(ob); return tile;
         }
-        name.innerHTML = lab ? lab.innerHTML : a; row.appendChild(name);
         if (kind === 'check') {
-            const sw = document.createElement('label'); sw.className = 'switch';
-            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = src.checked;
-            const sp = document.createElement('span'); sp.className = 'slider-toggle';
-            cb.addEventListener('change', () => { src.checked = cb.checked; send(src, 'change'); });
-            sw.appendChild(cb); sw.appendChild(sp); row.appendChild(sw);
-        } else if (kind === 'range') {
-            const box = document.createElement('div'); box.style.cssText = 'display:flex;align-items:center;gap:6px;';
+            const tile = document.createElement('button'); tile.type = 'button'; tile.className = 'qm-tile';
+            tile.innerHTML = `<span class="qm-dot"></span>${qmIco(ico)}`;
+            tile.dataset.name = labText; tile.dataset.check = '1'; tile.title = labText;
+            const sync = () => tile.classList.toggle('on', !!src.checked);
+            sync();
+            tile.addEventListener('click', () => { src.checked = !src.checked; send(src, 'change'); sync(); });
+            src.addEventListener('change', sync);
+            return tile;
+        }
+        const row = document.createElement('div');
+        if (kind === 'range') {
+            row.className = 'qm-slide';
+            row.innerHTML = `<div class="qm-top">${qmIco(ico)}<span class="qm-name"></span><span class="qm-val"></span></div>`;
+            row.querySelector('.qm-name').textContent = labText;
+            const v = row.querySelector('.qm-val'); v.textContent = modsFmt(src.value, src.dataset.fmt);
             const r = document.createElement('input'); r.type = 'range'; r.min = src.min; r.max = src.max; r.step = src.step; r.value = src.value;
-            const v = document.createElement('span'); v.className = 'qm-val'; v.textContent = modsFmt(src.value, src.dataset.fmt);
             r.addEventListener('input', () => { v.textContent = modsFmt(parseFloat(r.value), src.dataset.fmt); src.value = r.value; send(src, 'input'); });
-            box.appendChild(r); box.appendChild(v); row.appendChild(box);
+            row.appendChild(r);
         } else if (kind === 'select') {
+            row.className = 'qm-sel';
+            row.innerHTML = `${qmIco(ico)}<span class="qm-name"></span>`; row.querySelector('.qm-name').textContent = labText;
             const sel = document.createElement('select');
             Array.from(src.options).forEach(o => { const n = document.createElement('option'); n.value = o.value; n.textContent = o.textContent; sel.appendChild(n); });
             sel.value = src.value;
@@ -2697,20 +2771,43 @@
         qmEnsureStyle(); qmClose(true);
         const el = document.createElement('div'); el.id = 'lolex-qm';
         const head = document.createElement('div'); head.className = 'qm-head';
-        head.innerHTML = `<span class="qm-title"><i class="fas fa-sliders-h"></i> ${getLang() === 'ja' ? '簡易メニュー' : 'Quick Menu'}</span><span class="qm-key">Alt+Q</span><span class="qm-x" title="Esc">✕</span>`;
+        head.innerHTML = `<span class="qm-title">${qmIco('sliders')} ${getLang() === 'ja' ? 'クイックメニュー' : 'Quick Menu'}</span><span class="qm-help" title="${getLang() === 'ja' ? 'ショートカット一覧' : 'Shortcuts'}">?</span><span class="qm-key">Alt+Q</span><span class="qm-x" title="Esc">✕</span>`;
         head.querySelector('.qm-x').addEventListener('click', () => qmClose());
         el.appendChild(head);
+        const keysBox = document.createElement('div'); keysBox.className = 'qm-keys'; keysBox.hidden = true;
+        { const ja0 = getLang() === 'ja';
+          keysBox.innerHTML = `<div class="qm-keys-t">${ja0 ? 'ショートカット(Alt + 頭文字)' : 'Shortcuts (Alt + initial)'}</div>` +
+            QM_KEYS.map(k => `<div class="qm-krow"><span class="qm-kk">Alt+${k[0]}</span><span class="qm-kw"><b>${k[1][0]}</b>${k[1].slice(1)}</span><span class="qm-kd">${ja0 ? k[2] : k[3]}</span></div>`).join(''); }
+        head.querySelector('.qm-help').addEventListener('click', () => { keysBox.hidden = !keysBox.hidden; head.querySelector('.qm-help').classList.toggle('on', !keysBox.hidden); });
+        el.appendChild(keysBox);
         QM_SECTIONS.forEach(sec => {
             const rows = sec.rows.map(r => qmRow(r[0], r[1], r[2])).filter(Boolean);
             if (!rows.length) return;
-            const h = document.createElement('div'); h.className = 'qm-sec'; h.innerHTML = `<i class="fas ${sec.icon}"></i>${sec.title()}`;
-            el.appendChild(h); rows.forEach(r => el.appendChild(r));
+            const h = document.createElement('div'); h.className = 'qm-sec'; h.innerHTML = `${qmIco(sec.icon)}${sec.title()}`;
+            el.appendChild(h);
+            let grid = null;
+            rows.forEach(r => {
+                if (r.classList.contains('qm-tile')) { if (!grid) { grid = document.createElement('div'); grid.className = 'qm-grid'; el.appendChild(grid); } grid.appendChild(r); }
+                else { grid = null; el.appendChild(r); }
+            });
         });
         const foot = document.createElement('div'); foot.className = 'qm-foot';
         const ja = getLang() === 'ja';
         foot.textContent = qmIsTouch()
             ? (ja ? '右にスワイプ・✕・外側タップで閉じる' : 'Swipe right, tap ✕ or outside to close')
             : (ja ? 'Alt+Q / Esc で閉じる ・ 詳細は設定画面' : 'Alt+Q / Esc to close · More in Settings');
+        const footDef = foot.textContent;
+        const cap = (tile) => {
+            if (!tile) { foot.textContent = footDef; return; }
+            foot.innerHTML = '';
+            const b = document.createElement('b'); b.textContent = tile.dataset.name; foot.appendChild(b);
+            if (tile.dataset.check) { const st = document.createElement('span'); st.className = 'qm-st'; st.textContent = tile.classList.contains('on') ? 'ON' : 'OFF'; st.style.color = tile.classList.contains('on') ? 'var(--primary-color)' : ''; foot.appendChild(st); }
+        };
+        el.querySelectorAll('.qm-tile[data-name]').forEach(tl => {
+            tl.addEventListener('mouseenter', () => cap(tl)); tl.addEventListener('mouseleave', () => cap(null));
+            tl.addEventListener('focus', () => cap(tl)); tl.addEventListener('blur', () => cap(null));
+            tl.addEventListener('click', () => { setTimeout(() => cap(tl), 0); if (qmIsTouch()) { clearTimeout(foot._h); foot._h = setTimeout(() => cap(null), 2500); } });
+        });
         el.appendChild(foot);
         ['keydown', 'keyup', 'mousedown', 'mouseup', 'wheel'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
         // 右へスワイプで閉じる(スライダー/セレクト操作中は除く)
@@ -2819,13 +2916,14 @@
     // ------------------------------------------------------------------------------------------------
     //  ペット (一緒にプレイした時間で進化する)
     // ------------------------------------------------------------------------------------------------
-    const PET_KEY = 'lolex-pet', PET_ON_KEY = 'lolex-pet-on', PET_GAME_KEY = 'lolex-pet-ingame';
+    const PET_KEY = 'lolex-pet', PET_ON_KEY = 'lolex-pet-on', PET_GAME_KEY = 'lolex-pet-ingame', PET_WORLD_KEY = 'lolex-pet-world';
     const PET_STAGE_H = [0, 5, 40, 150, 450, 1000];            // 進化に必要なプレイ時間(時間)
     const PET_NAMES_JA = ['たまご', 'ベビービーン', 'ビーン', 'ティーンビーン', 'グランビーン', 'レジェンドビーン'];
     const PET_NAMES_EN = ['Egg', 'Baby Bean', 'Bean', 'Teen Bean', 'Grand Bean', 'Legend Bean'];
     const PET_COLORS = ['#4a9bff', '#ff7ab6', '#5ee08a', '#ffd34d', '#b58cff'];
     const petOn = () => getStoredBool(PET_ON_KEY, false);
     const petInGame = () => getStoredBool(PET_GAME_KEY, true);
+    const petWorld = () => getStoredBool(PET_WORLD_KEY, true);   // ゲームの世界の中に出す(後ろをついてくる)
     const petL = (ja, en) => (getLang() === 'ja' ? ja : en);
     let _pet = null;
     function petLoad() {
@@ -2854,7 +2952,7 @@
             for (const [x, y] of [[10, 12], [17, 10], [12, 19], [18, 17], [14, 14], [9, 17]]) rect(x, y, 2, 2, body);
             rect(11, 8, 4, 1, '#ffffff');
         } else if (stage === 1) {                             // ベビー
-            ell(14, 18, 8, 7, body); ell(14, 20, 5, 4, belly); eyes(15, 14, true); rect(13, 19, 2, 1, '#111');
+            ell(14, 18, 8, 7, body); ell(14, 20, 5, 4, belly); eyes(15, 14, true);
             rect(10, 24, 3, 2, dark); rect(16, 24, 3, 2, dark);
         } else {
             const ry = stage >= 3 ? 10 : 9;
@@ -2864,7 +2962,7 @@
             }
             ell(14, 16, 8, ry, body);
             ell(14, 19, 5, Math.max(4, ry - 4), belly);
-            eyes(12, 14, true); rect(13, 17, 2, 1, '#111');
+            eyes(12, 14, true);
             rect(9, 25, 4, 2, dark); rect(16, 25, 4, 2, dark);   // あし
             if (stage >= 3) { px(14, 4, '#5ee08a'); px(14, 5, '#3aa860'); rect(15, 3, 3, 2, '#5ee08a'); rect(11, 3, 3, 2, '#5ee08a'); } // 芽
             if (stage >= 4) { rect(6, 8, 2, 3, body); rect(20, 8, 2, 3, body); px(6, 8, dark); px(21, 8, dark); rect(8, 15, 2, 1, '#ff9eb5'); rect(19, 15, 2, 1, '#ff9eb5'); }   // 耳とほっぺ
@@ -2965,7 +3063,7 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
     }
     function petApply() {
         const on = petOn();
-        document.documentElement.classList.toggle('lolex-pet-nogame', !petInGame());
+        document.documentElement.classList.toggle('lolex-pet-nogame', !petInGame() || petWorld());
         if (on) petBuild();
         else if (_petEl) { _petEl.remove(); _petEl = _petCv = _petPanel = null; _petDraw = ''; }
     }
@@ -3058,6 +3156,7 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
             if (o.isMesh && o.visible && mmIsSky(o)) { hidden.push(o); return; }
             if (o.isMesh && o.visible) { const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return; b.getSize(v); if (Math.max(v.x, v.y, v.z) < 5000) box.union(b); }
             if (o.isPlayer && o.visible) hidden.push(o);
+            if (o.userData && o.userData.lolexPet && o.visible) hidden.push(o);
         });
         if (box.isEmpty()) { console.log('[LOL.ex minimap] 撮影できる足場がありません'); return false; }
         const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
@@ -3740,6 +3839,48 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
     }
 
     // ---------- レンダラーを包む(render はインスタンスごとに定義されるためコンストラクタごと) ----------
+    // ---------- ペットをゲームの世界の中に出す(自分のビーンの後ろをついてくる。自分の画面だけ) ----------
+    const _pw = { spr: null, tex: null, cv: null, ctx: null, pos: null, key: '', t: 0, blinkAt: 0, blinkUntil: 0, walk: 0, walkAt: 0, scene: null };
+    const PET_WORLD_SIZE = [0.7, 0.8, 0.95, 1.1, 1.25, 1.4];   // ステージごとの高さ(ゲーム内の長さ)
+    function petWorldFrame(scene, lp) {
+        const T = modsT;
+        if (!T || !T.Sprite || !T.CanvasTexture) return;
+        const want = !!lp && petOn() && petInGame() && petWorld() && !lxInEditor();
+        if (!want) { if (_pw.spr) _pw.spr.visible = false; return; }
+        const now = performance.now(), dt = Math.min(0.1, Math.max(0.001, (now - (_pw.t || now)) / 1000)); _pw.t = now;
+        const p = petLoad();
+        if (!_pw.spr) {
+            _pw.cv = document.createElement('canvas'); _pw.cv.width = _pw.cv.height = 28; _pw.ctx = _pw.cv.getContext('2d');
+            _pw.tex = new T.CanvasTexture(_pw.cv); _pw.tex.magFilter = T.NearestFilter; _pw.tex.minFilter = T.NearestFilter; _pw.tex.generateMipmaps = false;
+            const mat = new T.SpriteMaterial({ map: _pw.tex, transparent: true, depthWrite: false, fog: false });
+            _pw.spr = new T.Sprite(mat); _pw.spr.userData.lolexPet = true; _pw.spr.frustumCulled = false; _pw.spr.raycast = () => {};
+            _pw.pos = new T.Vector3(); _pw.first = true;
+        }
+        const spr = _pw.spr;
+        if (spr.parent !== scene) { scene.add(spr); _pw.first = true; }
+        spr.visible = true;
+        // 自分の右後ろを目標にする
+        const yaw = (lp.input && lp.input.direction) ? lp.input.direction.y : 0;
+        const c = Math.cos(yaw), sn = Math.sin(yaw), ox = -1.5, oz = -1.7;
+        const tx = lp.position.x + ox * c + oz * sn, tz = lp.position.z - ox * sn + oz * c, ty = lp.position.y;
+        const pos = _pw.pos;
+        if (_pw.first || Math.hypot(pos.x - lp.position.x, pos.z - lp.position.z) > 14 || Math.abs(pos.y - ty) > 30) { pos.set(tx, ty, tz); _pw.first = false; }
+        const px0 = pos.x, pz0 = pos.z;
+        const k = 1 - Math.exp(-4.5 * dt);
+        pos.x += (tx - pos.x) * k; pos.z += (tz - pos.z) * k;
+        pos.y += (ty - pos.y) * (1 - Math.exp(-10 * dt));
+        const speed = Math.hypot(pos.x - px0, pos.z - pz0) / dt, moving = speed > 0.8;
+        // 見た目: 歩いている間は足を入れ替え、止まっている間はまばたき
+        if (moving && now > _pw.walkAt) { _pw.walk = _pw.walk ? 0 : 1; _pw.walkAt = now + 170; }
+        if (!moving) _pw.walk = 0;
+        if (now > _pw.blinkAt) { _pw.blinkUntil = now + 140; _pw.blinkAt = now + 2500 + Math.random() * 3000; }
+        const blink = now < _pw.blinkUntil, stage = Math.min(p.stage | 0, 5), col = PET_COLORS[p.color % PET_COLORS.length];
+        const key = stage + '|' + col + '|' + blink + '|' + _pw.walk;
+        if (key !== _pw.key) { _pw.key = key; _pw.ctx.clearRect(0, 0, 28, 28); _pw.ctx.drawImage(petSprite(stage, col, blink, _pw.walk), 0, 0); _pw.tex.needsUpdate = true; }
+        const S = (PET_WORLD_SIZE[stage] || 1) * 28 / 24, bob = moving ? Math.abs(Math.sin(now / 120)) * 0.18 : Math.sin(now / 600) * 0.03;
+        spr.scale.set(S, S, 1);
+        spr.position.set(pos.x, pos.y + S * 0.5 - S / 28 + bob, pos.z);
+    }
     function modsHookRenderer(r) {
         const spr = r.setPixelRatio;
         if (typeof spr === 'function' && !spr.__lolex) {
@@ -3763,6 +3904,7 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
                         modsApplyFOV(camera);
                         modsApplyBones(scene, lp);
                         mmFrame(scene, lp, r);
+                        petWorldFrame(scene, lp);
                     }
                 } catch (e) { console.error('[LOL.ex mods]', e); }
                 const res = orig.apply(this, arguments);
@@ -3928,17 +4070,15 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
         const ja = getLang() === 'ja';
         const T = [
             ['help_basic', 'fas fa-book', ja ? '基本' : 'Basics', ja ? [
-                "画面上のタブ「LOL.ex」から設定を開き、上のカテゴリタブで切り替えます。",
-                "カードの見出しをタップ(クリック)すると、折りたためます。",
+                "ゲームの設定画面の「LOL.ex設定を開く」ボタン、または Alt+O で設定を開きます。左のメニュー(↑↓キーでも)でカテゴリを切り替え、上の検索欄で項目を探せます。",
                 "設定は自動で保存され、再読み込みしても残ります。",
                 "見た目に関する機能は、自分の画面にだけ反映されます。"
             ] : [
-                "Open the LOL.ex tab at the top and switch pages with the category tabs.",
-                "Tap (click) a card header to collapse it.",
+                "Open the settings with the button in the game settings screen or with Alt+O. Switch categories from the left menu (or the arrow keys) and find items with the search box.",
                 "Settings are saved automatically and stay after reloading.",
                 "Visual features only affect your own screen."
             ]],
-            ['help_quick', 'fas fa-bolt', ja ? '簡易メニュー' : 'Quick Menu', ja ? [
+            ['help_quick', 'fas fa-bolt', ja ? 'クイックメニュー' : 'Quick Menu', ja ? [
                 "PC: Alt+Q で開閉します(Esc・✕でも閉じます)。",
                 "スマホ: 画面の右端から左へスワイプ、または右端のつまみをタップで開きます。右へスワイプ・✕・外側タップで閉じます。",
                 "一人称視点・反転・フィルター・回転・キー表示・音楽・録画を、設定画面を開かずにすぐ切り替えられます。"
@@ -4103,10 +4243,7 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
                 /* legendがfieldsetの枠線にまたがる標準描画をやめ、カード内の通常ヘッダーにする */
                 '#lolex-settings legend{float:left;width:100%;box-sizing:border-box;padding:10px 12px;font-size:.86em;font-weight:700;letter-spacing:0;text-transform:none;color:var(--col-text);background:rgba(255,255,255,.05);background:color-mix(in srgb,var(--primary-color) 13%,transparent);border-bottom:1px solid var(--col-border);border-radius:0;}',
                 '#lolex-settings legend + *{clear:both;}',
-                '#lolex-settings fieldset.lolex-collapsed legend{border-bottom-color:transparent;}',
                 '#lolex-settings legend i{color:var(--primary-color);margin-right:2px;}',
-                '#lolex-settings legend .legend-arrow{opacity:.45;}',
-                '#lolex-settings legend:hover .legend-arrow{opacity:.9;}',
                 /* ===== 設定行(ラベル左・操作右・ホバーで行ハイライト) ===== */
                 '#lolex-settings .lolex-setting-row{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.05);transition:background .12s;}',
                 '#lolex-settings .lolex-setting-row:hover{background:rgba(255,255,255,.035);}',
@@ -4173,7 +4310,6 @@ html.lolex-pet-nogame:not(.lolex-home) #lolex-pet{display:none!important}`;
                 '#lolex-settings > fieldset:hover{border-color:var(--secondary-color);}',
                 '#lolex-settings .lolex-setting-row select:focus,#lolex-settings .lolex-setting-row input:focus{outline:none;border-color:var(--secondary-color);box-shadow:0 0 0 1px var(--secondary-color);}',
                 '#lolex-settings .lolex-setting-row:hover{box-shadow:inset 2px 0 0 var(--secondary-color);}',
-                '#lolex-settings legend .legend-arrow{color:var(--secondary-color);}',
                 '#lolex-settings .lolex-upd-list li:before{background:var(--secondary-color);}',
                 '#lolex-settings .lolex-cat-bar button:hover i,.lolex-cat-bar button:hover i{color:var(--secondary-color);opacity:1;}',
                 '.lolex-cat-bar button.active i{color:var(--secondary-color);opacity:1;}',
